@@ -167,9 +167,11 @@ export function LiveSession({ id, listen = false }: { id: string; listen?: boole
       >
         <div className="min-w-0 max-w-3xl">
           <GlassSurface borderRadius={999} backgroundOpacity={0.32} blur={10} refraction>
-            <p className="flex items-center gap-2 px-3 py-1 text-xs sm:text-sm text-soft">
+            <p className={`flex items-center gap-2 rounded-full px-3.5 py-1 text-xs sm:text-sm ${
+              live ? "bg-frost/55 text-forest ring-1 ring-teal/35" : "text-soft"
+            }`}>
               <span className="relative flex size-2.5 items-center justify-center">
-                {live && connected && (
+                {live && (
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-teal opacity-60" />
                 )}
                 <span
@@ -178,9 +180,12 @@ export function LiveSession({ id, listen = false }: { id: string; listen?: boole
                   }`}
                 />
               </span>
-              <span className="font-medium text-ink">{STATUS_LABEL[status] ?? status}</span>
+              <span className="font-semibold text-ink">{STATUS_LABEL[status] ?? status}</span>
               {session && <span className="text-line-strong">/</span>}
               {session && <span>{kind}</span>}
+              {live && claims.length > 0 && stats.checking > 0 && (
+                <span className="text-teal font-medium">· {claims.length - stats.checking}/{claims.length} checked</span>
+              )}
             </p>
           </GlassSurface>
           <h1 className="mt-2.5 text-[28px] sm:text-[34px] font-semibold tracking-tight leading-[1.15] text-balance text-ink">
@@ -288,7 +293,14 @@ export function LiveSession({ id, listen = false }: { id: string; listen?: boole
         <section className="min-w-0" aria-label="Transcript and claims">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-medium text-soft">
-              What was said <span className="text-muted font-normal">({claims.length} claims)</span>
+              What was said{" "}
+              <span className={live && claims.length === 0 ? "text-teal font-medium" : "text-muted font-normal"}>
+                {live && claims.length === 0
+                  ? "(extracting claims…)"
+                  : live && stats.checking > 0
+                    ? `(${claims.length - stats.checking} of ${claims.length} checked)`
+                    : `(${claims.length} claims)`}
+              </span>
             </h2>
 
             {claims.length > 0 && (
@@ -451,6 +463,28 @@ export function LiveSession({ id, listen = false }: { id: string; listen?: boole
                 </div>
               </motion.div>
             ))}
+
+            {live && segments.length > 0 && claims.length === 0 && (
+              <BorderGlow backgroundColor="#FFFFFF" borderRadius={14} glowRadius={32} className="p-5">
+                <div className="space-y-3.5">
+                  <div className="flex items-center gap-3">
+                    <VerificationRing size="md" />
+                    <div>
+                      <p className="text-sm font-semibold text-ink">
+                        Extracting factual claims and searching web sources…
+                      </p>
+                      <p className="text-xs text-soft">
+                        Claims and verdicts will appear below in a few seconds.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <SkeletonBlock className="h-12 w-full rounded-lg" />
+                    <SkeletonBlock className="h-12 w-full rounded-lg" />
+                  </div>
+                </div>
+              </BorderGlow>
+            )}
           </div>
         </section>
 
@@ -462,7 +496,7 @@ export function LiveSession({ id, listen = false }: { id: string; listen?: boole
             glowRadius={40}
             className="lg:max-h-[calc(100vh-7rem)] lg:overflow-auto"
           >
-            <EvidencePanel claim={selectedClaim} />
+            <EvidencePanel claim={selectedClaim} busy={live} />
           </BorderGlow>
         </aside>
       </div>

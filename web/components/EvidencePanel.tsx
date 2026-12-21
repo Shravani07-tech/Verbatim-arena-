@@ -21,17 +21,23 @@ function host(url: string) {
   }
 }
 
-export function EvidencePanel({ claim }: { claim: ClaimView | null }) {
+export function EvidencePanel({ claim, busy = false }: { claim: ClaimView | null; busy?: boolean }) {
   if (!claim)
     return (
       <div className="px-6 py-16 text-center">
         <div className="mx-auto mb-4 grid size-11 place-items-center rounded-full border border-line bg-secondary-bg text-teal">
-          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M9 12h6M9 16h4M7 4h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          {busy ? (
+            <VerificationRing size="sm" />
+          ) : (
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="M9 12h6M9 16h4M7 4h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
         </div>
         <p className="font-serif text-lg text-soft max-w-xs mx-auto leading-snug">
-          Pick a claim to see the sentence that settles it, highlighted in its source.
+          {busy
+            ? "Checking claims against web sources… verdicts and highlighted quotes will appear here automatically."
+            : "Pick a claim to see the sentence that settles it, highlighted in its source."}
         </p>
       </div>
     );

@@ -37,7 +37,7 @@ const SCHEMA = `DO $$ BEGIN
   CREATE INDEX IF NOT EXISTS ix_sources_claim ON sources(claim_id);
 END $$`;
 
-const POLL_MS = 1000;
+const POLL_MS = 400;
 const CLAIM_COLS = "c.id, c.session_id, c.segment_id, c.text, c.norm_text, c.type, c.speaker, c.status, c.error, c.created_at";
 const VERDICT_COLS = `v.claim_id, v.model_verdict, v.final_verdict, v.source_sid, v.quote, v.evidence, v.explanation,
   v.gate_passed, v.match_type, v.score, v.span_start, v.span_end, v.gate_reason, v.num_check, v.entity_check,

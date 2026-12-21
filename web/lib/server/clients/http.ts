@@ -31,12 +31,14 @@ export interface RetryOptions {
   service: string;
   retries?: number;
   timeoutMs?: number;
+  /** On HTTP 429, fail immediately with RateLimitedError so the caller can switch models without sleeping. */
+  fastFail429?: boolean;
   /** test hook: replaces sleeping between attempts */
   wait?: (ms: number) => Promise<void>;
 }
 
 export async function requestWithRetry(url: string, init: RequestInit, opts: RetryOptions): Promise<Response> {
-  const { service, retries = 2, timeoutMs = 90_000, wait = sleep } = opts;
+  const { service, retries = 2, timeoutMs = 90_000, fastFail429 = false, wait = sleep } = opts;
   for (let attempt = 0; attempt <= retries; attempt++) {
     let resp: Response | null = null;
     let reason: string;
@@ -54,8 +56,9 @@ export async function requestWithRetry(url: string, init: RequestInit, opts: Ret
         throw new ExternalAPIError(`${service} returned HTTP ${resp.status}: ${text}`);
       }
       reason = `HTTP ${resp.status}`;
-      if (resp.status === 429 && retryAfter(resp) > MAX_WAIT_S) {
-        throw new RateLimitedError(`${service} quota exhausted (HTTP 429, resets in ${Math.round(retryAfter(resp))}s)`);
+      if (resp.status === 429 && (fastFail429 || retryAfter(resp) > MAX_WAIT_S)) {
+        const waitHint = retryAfter(resp) > MAX_WAIT_S ? `, resets in ${Math.round(retryAfter(resp))}s` : "";
+        throw new RateLimitedError(`${service} rate-limited (HTTP 429${waitHint})`);
       }
     }
     if (attempt === retries) {

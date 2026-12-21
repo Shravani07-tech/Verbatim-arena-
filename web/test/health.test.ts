@@ -27,6 +27,12 @@ test("NVIDIA alone is enough", async () => {
   expect(body.llm_providers).toEqual(["NVIDIA"]);
 });
 
+test("NVIDIA is prioritized ahead of OpenRouter when both keys exist", async () => {
+  Object.assign(process.env, { OPENROUTER_API_KEY: "secret-or", NVIDIA_API_KEY: "secret-nv", TAVILY_API_KEY: "secret-tavily" });
+  const body = await health();
+  expect(body.llm_providers).toEqual(["NVIDIA", "OpenRouter"]);
+});
+
 test("speech is optional", async () => {
   process.env.STT_BASE_URL = "";
   expect((await health()).speech_configured).toBe(false);

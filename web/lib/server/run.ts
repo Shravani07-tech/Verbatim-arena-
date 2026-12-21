@@ -16,7 +16,7 @@ import { claimView } from "./store/views";
 import type { Store } from "./store/types";
 import { cpSlice, pyStrip } from "./text";
 
-export const CONCURRENCY = 3;
+export const CONCURRENCY = 5;
 
 export interface Deps {
   store: Store;

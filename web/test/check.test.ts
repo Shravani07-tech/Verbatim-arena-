@@ -131,6 +131,17 @@ test("parseJson tolerates wrappers", () => {
   expect(parseJson('<think>x</think>\n{"a": 2}')).toEqual({ a: 2 });
 });
 
+test("ChatClient fails over immediately on 429 without retrying the same model", async () => {
+  const seen: unknown[] = [];
+  mockFetch((_u, body) => {
+    seen.push(body.model);
+    return body.model === "throttled" ? Response.json({ error: "rate limit" }, { status: 429 }) : ok('{"claims": []}');
+  });
+  const c = new ChatClient([prov({ models: ["throttled", "fast"] })]);
+  await c.chatJson("s", "u", parseExtractedClaims);
+  expect(seen).toEqual(["throttled", "fast"]);
+});
+
 test("no provider configured is a clear error", async () => {
   await expect(new ChatClient([prov({ api_key: "", models: ["m"] })]).chatJson("s", "u", parseExtractedClaims)).rejects.toThrow(/no AI provider configured/);
 });

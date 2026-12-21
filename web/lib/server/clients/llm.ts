@@ -1,6 +1,6 @@
 /**
  * LLM access over OpenAI-compatible chat APIs, with fallback across providers and models.
- * Order: every model of the first provider (OpenRouter), then every model of the next (NVIDIA NIM). A model
+ * Order: every model of the first provider (NVIDIA NIM), then every model of the next (OpenRouter). A model
  * that runs out of quota is skipped for the rest of the process. Output is JSON, validated.
  */
 import { LLMOutputError, type LLMClient, type Validator } from "./base";
@@ -60,7 +60,7 @@ export class ChatClient implements LLMClient {
   private async post(p: Provider, model: string, messages: Message[], temperature: number): Promise<Response> {
     const key = `${p.name}\u0000${model}`;
     const headers = { Authorization: `Bearer ${p.api_key}`, "Content-Type": "application/json", ...p.extra_headers };
-    const opts = { timeoutMs: 25_000, retries: 1, ...this.retry, service: `${p.name} chat (${model})` };
+    const opts = { timeoutMs: 25_000, retries: 1, fastFail429: true, ...this.retry, service: `${p.name} chat (${model})` };
     const jsonMode = !this.noJsonMode.has(key);
     const send = (json: boolean) =>
       requestWithRetry(`${p.base_url}/chat/completions`, {

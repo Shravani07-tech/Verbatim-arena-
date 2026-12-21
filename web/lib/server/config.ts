@@ -63,7 +63,7 @@ export const speechConfigured = (s: Settings) => Boolean(s.sttBaseUrl && s.sttAp
 
 export function providers(s: Settings): Provider[] {
   return [
-    { name: "OpenRouter", base_url: OPENROUTER_URL, api_key: s.openrouterApiKey, models: s.openrouterModels, extra_headers: { "X-Title": "Verbatim Arena" } },
     { name: "NVIDIA", base_url: NVIDIA_URL, api_key: s.nvidiaApiKey, models: s.nvidiaModels },
+    { name: "OpenRouter", base_url: OPENROUTER_URL, api_key: s.openrouterApiKey, models: s.openrouterModels, extra_headers: { "X-Title": "Verbatim Arena" } },
   ];
 }

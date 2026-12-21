@@ -49,7 +49,7 @@ export function toSources(results: SearchResult[], { rank = true } = {}): Record
   return sources;
 }
 
-export async function retrieve(claim: string, search: SearchClient, maxResults = 5): Promise<Record<string, Source>> {
+export async function retrieve(claim: string, search: SearchClient, maxResults = 4): Promise<Record<string, Source>> {
   return toSources(await search.search(claim, maxResults));
 }
 
