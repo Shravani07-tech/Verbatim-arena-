@@ -1,0 +1,151 @@
+"""The Verbatim Gate: deterministic code that checks the LLM judge's evidence.
+
+1. Existence: the quoted sentence must really be in the cited source.
+2. Entity anchor: the evidence must mention something named in the claim.
+3. Numbers: the evidence must state the claim's numbers.
+
+The gate never upgrades a verdict. It keeps it or downgrades it to UNVERIFIABLE.
+No LLM calls in this module.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Literal
+
+from rapidfuzz import fuzz
+
+from app.models import GateResult, Judgment, MatchType, NumCheck, Relevance, Source, Verdict
+from app.pipeline.entity import entity_check
+from app.pipeline.normalize import loosen_with_map, negation_count, normalize_with_map, to_original_span
+from app.pipeline.numbers import number_check
+
+MIN_QUOTE_CHARS = 25
+FUZZY_THRESHOLD = 95.0
+CONTEXT_CHARS = 300
+GateMode = Literal["existence", "full"]
+
+_DIGITS = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+@dataclass(frozen=True)
+class Existence:
+    match_type: MatchType
+    score: float
+    span: tuple[int, int] | None  # offsets in the ORIGINAL source text
+
+
+def find_quote(quote: str, source_text: str) -> Existence:
+    """Locate the quote in the source. Tiers, strictest first:
+
+    exact  identical after normalization (case, unicode quotes/dashes, whitespace)
+    loose  identical after also ignoring punctuation (numbers keep their '.' and ',')
+    fuzzy  rapidfuzz alignment >= 95, AND the matched span has exactly the same
+           digits and the same number of negation words, so a near-match can
+           never change a figure or flip "is" into "is not"
+    """
+    hay, hay_map = normalize_with_map(source_text)
+    needle, _ = normalize_with_map(quote)
+    if not needle or not hay:
+        return Existence("none", 0.0, None)
+
+    idx = hay.find(needle)
+    if idx >= 0:
+        return Existence("exact", 100.0, to_original_span(hay_map, idx, idx + len(needle)))
+
+    loose_hay, loose_map = loosen_with_map(hay, hay_map)
+    loose_needle, _ = loosen_with_map(needle, list(range(len(needle))))
+    if loose_needle:
+        idx = loose_hay.find(loose_needle)
+        if idx >= 0:
+            return Existence("loose", 100.0, to_original_span(loose_map, idx, idx + len(loose_needle)))
+
+    al = fuzz.partial_ratio_alignment(needle, hay)
+    if al is None:
+        return Existence("none", 0.0, None)
+    score = float(al.score)
+    if score >= FUZZY_THRESHOLD and al.dest_end > al.dest_start:
+        matched = hay[al.dest_start : al.dest_end]
+        same_digits = _DIGITS.findall(matched) == _DIGITS.findall(needle)
+        same_negation = negation_count(matched) == negation_count(needle)
+        if same_digits and same_negation:
+            return Existence("fuzzy", score, to_original_span(hay_map, al.dest_start, al.dest_end))
+    return Existence("none", score, None)
+
+
+def decide(model: Verdict, num: NumCheck, entity: bool | None) -> tuple[Verdict, Relevance | None, str]:
+    """Section 7b decision table, applied after the existence check passed.
+
+    Precedence is fixed: entity anchor first, then numbers.
+    """
+    if entity is False:
+        return "UNVERIFIABLE", None, "quote isn't about the claim's subject"
+    if model == "SUPPORTED":
+        if num == "mismatch":
+            return "UNVERIFIABLE", None, "numbers disagree: possible contradiction"
+        if num == "absent":
+            return "UNVERIFIABLE", None, "quote doesn't contain the claimed figure"
+        relevance: Relevance = "code-checked" if num == "match" else "LLM-judged"
+        return "SUPPORTED", relevance, "all checks passed"
+    if model == "CONTRADICTED":
+        if num == "match":
+            return "UNVERIFIABLE", None, "quote agrees with the claim's numbers"
+        if num == "mismatch":
+            return "CONTRADICTED", "code-checked", "all checks passed"
+        return "CONTRADICTED", "LLM-judged", "all checks passed"
+    return "UNVERIFIABLE", None, "model abstained"
+
+
+def gate(judgment: Judgment, sources: dict[str, Source], claim: str, mode: GateMode = "full") -> GateResult:
+    model = judgment.verdict
+    base = GateResult(model_verdict=model, final_verdict="UNVERIFIABLE", gate_passed=False, match_type="none")
+
+    if model == "UNVERIFIABLE":
+        return base.model_copy(update={"gate_passed": True, "match_type": "abstain", "reason": "model abstained"})
+
+    src = sources.get(judgment.source_id.strip())
+    if src is None:
+        return base.model_copy(update={"reason": f"cited source '{judgment.source_id}' does not exist"})
+    if len(judgment.quote.strip()) < MIN_QUOTE_CHARS:
+        return base.model_copy(update={"source_sid": src.sid, "reason": "quote too short"})
+
+    found = find_quote(judgment.quote, src.raw_text)
+    if found.span is None:
+        return base.model_copy(
+            update={
+                "source_sid": src.sid,
+                "score": found.score,
+                "reason": f"quote not found in source (best match {found.score:.0f})",
+            }
+        )
+
+    start, end = found.span
+    evidence = src.raw_text[start:end]
+    passed = base.model_copy(
+        update={
+            "gate_passed": True,
+            "match_type": found.match_type,
+            "score": found.score,
+            "source_sid": src.sid,
+            "span_start": start,
+            "span_end": end,
+            "evidence": evidence,
+        }
+    )
+    if mode == "existence":
+        return passed.model_copy(update={"final_verdict": model, "reason": "quote exists (relevance not checked)"})
+
+    context = src.raw_text[max(0, start - CONTEXT_CHARS) : end + CONTEXT_CHARS]
+    num = number_check(claim, evidence, context)
+    ent = entity_check(claim, evidence, src.title)
+    final, relevance, reason = decide(model, num, ent)
+    assert not (model != final and final != "UNVERIFIABLE"), "gate must never upgrade or flip a verdict"
+    return passed.model_copy(
+        update={
+            "final_verdict": final,
+            "num_check": num,
+            "entity_check": ent,
+            "relevance": relevance,
+            "reason": reason,
+        }
+    )
