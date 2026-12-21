@@ -52,7 +52,8 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://localhost:3000/ -o home.html && break; sleep 2; done
           grep -q "Every verdict comes with the sentence that proves it" home.html
       - name: API refuses work without keys instead of guessing
-        run: test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/arena -H 'content-type: application/json' -d '{"topic":"Tea is healthier than coffee","rounds":1}')" = "503"
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/arena -H 'content-type: application/json' -d '{"topic":"Tea is healthier than coffee","rounds":1}')" = "503"
       - if: failure()
         run: docker compose logs
       - if: always()
