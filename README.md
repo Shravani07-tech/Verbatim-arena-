@@ -1,4 +1,6 @@
-# VerbatimAI
+# Verbatim Arena — the fact-checker that can't make things up
+
+[![CI](https://github.com/Shravani07-tech/Verbatim-arena-/actions/workflows/ci.yml/badge.svg)](https://github.com/Shravani07-tech/Verbatim-arena-/actions/workflows/ci.yml)
 
 > **Other AI fact-checkers can invent their evidence. VerbatimAI can't.**
 
