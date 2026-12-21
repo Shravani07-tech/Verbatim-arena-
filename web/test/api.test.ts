@@ -125,3 +125,42 @@ test("the arena route starts a debate session", async () => {
   const body = await client.waitDone(id);
   expect([body.status, body.source_type, body.title]).toEqual(["done", "arena", "Arena: Mars is great"]);
 });
+
+test("rate limiting blocks excessive runs per IP and allows other IPs", async () => {
+  client.deps.llm.handlers.parseTurn = () => ({ text: "Mars has two moons, Phobos and Deimos, as NASA confirms." });
+  process.env.RATE_LIMIT_RUN_10M = "2";
+  const ip1 = { "x-forwarded-for": "203.0.113.10, 10.0.0.1" };
+  const ip2 = { "x-forwarded-for": "203.0.113.11" };
+
+  expect((await client.arena({ topic: "Mars is great", rounds: 1 }, ip1)).status).toBe(201);
+  const sid = await client.newSession();
+  // transcript shares the "run" bucket with arena; simulate same IP via x-real-ip
+  const { POST: transcriptPost } = await import("@/app/api/sessions/[id]/transcript/route");
+  const r2 = await transcriptPost(
+    new Request("http://test.local/api/sessions/" + sid + "/transcript", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-real-ip": "203.0.113.10" },
+      body: JSON.stringify({ text: "Mars has two moons, as we all know." }),
+    }),
+    { params: Promise.resolve({ id: sid }) },
+  );
+  expect(r2.status).toBe(202);
+
+  const blocked = await client.arena({ topic: "Mars is great", rounds: 1 }, ip1);
+  expect(blocked.status).toBe(429);
+  expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+  expect(((await blocked.json()) as { detail: string }).detail).toContain("Rate limit reached");
+
+  // another IP is not blocked
+  expect((await client.arena({ topic: "Mars is great", rounds: 1 }, ip2)).status).toBe(201);
+});
+
+test("live sessions enforce per-session chunk cap", async () => {
+  process.env.MAX_LIVE_CHUNKS = "2";
+  const sid = await client.newSession("Live cap");
+  expect((await client.chunk(sid, fileForm("c0.webm", "x", { offset_s: "0" }))).status).toBe(202);
+  expect((await client.chunk(sid, fileForm("c1.webm", "x", { offset_s: "10" }))).status).toBe(202);
+  const r3 = await client.chunk(sid, fileForm("c2.webm", "x", { offset_s: "20" }));
+  expect(r3.status).toBe(429);
+  expect(((await r3.json()) as { detail: string }).detail).toContain("Live session limit reached");
+});

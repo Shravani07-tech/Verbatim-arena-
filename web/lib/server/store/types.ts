@@ -130,6 +130,9 @@ export interface Store {
 
   /** Live sessions: chunks still being transcribed, across server instances. */
   livePending(sessionId: string, delta: number): Promise<number>;
+
+  /** Atomically increment a fixed-window rate-limit counter. Returns the new count and window reset epoch ms. */
+  hitRateLimit(key: string, windowMs: number, nowMs?: number): Promise<{ count: number; resetAt: number }>;
 }
 
 export const nowIso = () => new Date().toISOString().replace("Z", "+00:00");

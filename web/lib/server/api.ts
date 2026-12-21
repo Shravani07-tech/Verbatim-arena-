@@ -6,12 +6,12 @@ import type { SessionRow } from "./store/types";
 import { cpLen } from "./text";
 
 export class HttpError extends Error {
-  constructor(readonly status: number, readonly detail: unknown) {
+  constructor(readonly status: number, readonly detail: unknown, readonly headers?: HeadersInit) {
     super(typeof detail === "string" ? detail : JSON.stringify(detail));
   }
 }
 
-export const json = (body: unknown, status = 200) => NextResponse.json(body, { status });
+export const json = (body: unknown, status = 200, headers?: HeadersInit) => NextResponse.json(body, { status, headers });
 
 export type RouteCtx = { params: Promise<{ id: string }> };
 
@@ -21,7 +21,7 @@ export function handler<C>(fn: (req: Request, ctx: C) => Promise<Response>) {
     try {
       return await fn(req, ctx);
     } catch (exc) {
-      if (exc instanceof HttpError) return json({ detail: exc.detail }, exc.status);
+      if (exc instanceof HttpError) return json({ detail: exc.detail }, exc.status, exc.headers);
       console.error(exc);
       return json({ detail: "Internal Server Error" }, 500);
     }

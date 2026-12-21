@@ -1,5 +1,6 @@
 import { HttpError, handler, json, readAudio, readForm, requireKeys, requireSession, requireSpeech, type RouteCtx } from "@/lib/server/api";
 import { background, getDeps } from "@/lib/server/deps";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { runLiveChunk } from "@/lib/server/run";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export const POST = handler(async (req: Request, { params }: RouteCtx) => {
   const [name, data] = await readAudio(form, "chunk.webm");
   if (data.length) {
     // a silent or empty chunk is fine: nothing to check
+    await enforceRateLimit(req, "chunk", id);
     await store.livePending(id, 1);
     background(() => runLiveChunk(getDeps(), id, name, data, offsetS));
   }

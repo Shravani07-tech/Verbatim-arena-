@@ -1,6 +1,7 @@
 import { handler, int, json, readJson, requireKeys, startOnce, str } from "@/lib/server/api";
 import { runArena } from "@/lib/server/arena";
 import { background, getDeps } from "@/lib/server/deps";
+import { enforceRateLimit } from "@/lib/server/rateLimit";
 import { pyStrip } from "@/lib/server/text";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export const POST = handler(async (req: Request) => {
   const rawTopic = str(body, "topic", { min: 5, max: 200 });
   const rounds = int(body, "rounds", { min: 1, max: 4, def: 2 });
   requireKeys();
+  await enforceRateLimit(req, "run");
   const d = getDeps();
   const topic = pyStrip(rawTopic);
   const sid = await d.store.createSession(`Arena: ${topic}`, "arena", { topic, rounds });

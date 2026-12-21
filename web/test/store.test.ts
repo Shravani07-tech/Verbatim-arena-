@@ -84,6 +84,13 @@ describe.each([["memory", async () => new MemoryStore() as Store], ["postgres", 
     expect(await db.livePending(sid, -1)).toBe(1);
     expect(await db.livePending(sid, 0)).toBe(1);
   });
+
+  test("rate limit counters increment and reset after window expiry", async () => {
+    const db = await make();
+    expect(await db.hitRateLimit("rl:test:1.2.3.4", 60_000, 1000)).toEqual({ count: 1, resetAt: 61_000 });
+    expect(await db.hitRateLimit("rl:test:1.2.3.4", 60_000, 5000)).toEqual({ count: 2, resetAt: 61_000 });
+    expect(await db.hitRateLimit("rl:test:1.2.3.4", 60_000, 61_000)).toEqual({ count: 1, resetAt: 121_000 });
+  });
 });
 
 test("Postgres: many first requests at once on a new database all succeed", async () => {

@@ -30,6 +30,8 @@ const SCHEMA = `DO $$ BEGIN
   CREATE TABLE IF NOT EXISTS claim_cache (norm_text TEXT PRIMARY KEY, claim_id TEXT, created_at TEXT, n BIGSERIAL);
   CREATE TABLE IF NOT EXISTS events (
     session_id TEXT, seq INT, type TEXT, claim_id TEXT, data JSONB, PRIMARY KEY (session_id, seq));
+  CREATE TABLE IF NOT EXISTS rate_limits (
+    key TEXT PRIMARY KEY, count INT NOT NULL, reset_at BIGINT NOT NULL);
   CREATE INDEX IF NOT EXISTS ix_segments_session ON segments(session_id, idx);
   CREATE INDEX IF NOT EXISTS ix_claims_session ON claims(session_id, created_at);
   CREATE INDEX IF NOT EXISTS ix_sources_claim ON sources(claim_id);
@@ -238,5 +240,18 @@ export class PostgresStore implements Store {
   async livePending(sessionId: string, delta: number) {
     const rows = await this.q("UPDATE sessions SET live_pending = GREATEST(0, live_pending + $2) WHERE id=$1 RETURNING live_pending", [sessionId, delta]);
     return rows.length ? Number(rows[0].live_pending) : 0;
+  }
+
+  async hitRateLimit(key: string, windowMs: number, nowMs = Date.now()) {
+    const nextReset = nowMs + windowMs;
+    const rows = await this.q(
+      `INSERT INTO rate_limits (key, count, reset_at) VALUES ($1, 1, $2)
+       ON CONFLICT (key) DO UPDATE SET
+         count = CASE WHEN rate_limits.reset_at <= $3 THEN 1 ELSE rate_limits.count + 1 END,
+         reset_at = CASE WHEN rate_limits.reset_at <= $3 THEN $2 ELSE rate_limits.reset_at END
+       RETURNING count, reset_at`,
+      [key, nextReset, nowMs],
+    );
+    return { count: Number(rows[0].count), resetAt: Number(rows[0].reset_at) };
   }
 }

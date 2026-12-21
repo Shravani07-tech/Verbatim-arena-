@@ -14,8 +14,8 @@ import { fakeDeps, type TestDeps } from "./fixtures";
 
 const BASE = "http://test.local/api";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
-const jsonReq = (path: string, body: unknown, method = "POST") =>
-  new Request(BASE + path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+const jsonReq = (path: string, body: unknown, method = "POST", headers: Record<string, string> = {}) =>
+  new Request(BASE + path, { method, headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 
 export function fileForm(name: string, bytes: string, extra: Record<string, string> = {}) {
   const form = new FormData();
@@ -38,9 +38,9 @@ export class Client {
   getSession = (id: string) => session.GET(new Request(`${BASE}/sessions/${id}`), ctx(id));
   transcript = (id: string, text: string) => transcript.POST(jsonReq(`/sessions/${id}/transcript`, { text }), ctx(id));
   link = (id: string, url: string) => link.POST(jsonReq(`/sessions/${id}/link`, { url }), ctx(id));
-  arena = (body: unknown) => arena.POST(jsonReq("/arena", body), undefined);
+  arena = (body: unknown, headers: Record<string, string> = {}) => arena.POST(jsonReq("/arena", body, "POST", headers), undefined);
   audio = (id: string, form: FormData) => audio.POST(new Request(`${BASE}/sessions/${id}/audio`, { method: "POST", body: form }), ctx(id));
-  chunk = (id: string, form: FormData) => chunk.POST(new Request(`${BASE}/sessions/${id}/live/chunk`, { method: "POST", body: form }), ctx(id));
+  chunk = (id: string, form: FormData, headers: Record<string, string> = {}) => chunk.POST(new Request(`${BASE}/sessions/${id}/live/chunk`, { method: "POST", body: form, headers }), ctx(id));
   finish = (id: string) => finish.POST(new Request(`${BASE}/sessions/${id}/live/finish`, { method: "POST" }), ctx(id));
   events = (id: string, headers: Record<string, string> = {}) => events.GET(new Request(`${BASE}/sessions/${id}/events`, { headers }), ctx(id));
 

@@ -18,6 +18,7 @@ export class MemoryStore implements Store {
   private cache = new Map<string, string>();
   private events = new Map<string, StoredEvent[]>();
   private waiters = new Map<string, Set<() => void>>();
+  private rateLimits = new Map<string, { count: number; resetAt: number }>();
   private counter = 0;
 
   async createSession(title: string, sourceType = "transcript", meta: Meta = {}): Promise<string> {
@@ -175,5 +176,16 @@ export class MemoryStore implements Store {
     if (!s) return 0;
     s.pending += delta;
     return s.pending;
+  }
+
+  async hitRateLimit(key: string, windowMs: number, nowMs = Date.now()) {
+    const cur = this.rateLimits.get(key);
+    if (!cur || cur.resetAt <= nowMs) {
+      const next = { count: 1, resetAt: nowMs + windowMs };
+      this.rateLimits.set(key, next);
+      return { ...next };
+    }
+    cur.count += 1;
+    return { ...cur };
   }
 }
