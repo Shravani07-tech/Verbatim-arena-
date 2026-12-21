@@ -18,7 +18,8 @@ STOP = frozenset(
     if though although however also about over under than more most less some many all every each both no not
     yes today yesterday tomorrow
     january february march april may june july august september october november december
-    monday tuesday wednesday thursday friday saturday sunday""".split()
+    monday tuesday wednesday thursday friday saturday sunday
+    celsius fahrenheit kelvin""".split()  # units are not subjects
 )
 # common sentence-start subjects that are not names
 GENERIC = frozenset(

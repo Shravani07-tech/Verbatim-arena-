@@ -38,3 +38,7 @@ def test_acronym_case_sensitive():
 def test_unrelated_evidence_fails_and_no_entities_skips():
     assert entity_check("Mars has two moons", "Jupiter has 95 known moons.", "Jupiter") is False
     assert entity_check("the economy grew fast", "anything", "") is None
+
+
+def test_units_are_not_entities():
+    assert proper_nouns("Water boils at 90 degrees Celsius at sea level") == []

@@ -1,14 +1,158 @@
-"""FastAPI entry point. Routes are added in Phase 2."""
+"""FastAPI app: sessions, uploads, the SSE event stream and the pipeline launcher."""
 from __future__ import annotations
 
-from fastapi import FastAPI
+import asyncio
+import logging
+from collections.abc import AsyncIterator, Coroutine
+from contextlib import asynccontextmanager
+from typing import Any
+
+from fastapi import FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
 
 from app.config import get_settings
+from app.db import Database
+from app.events import EventBus
+from app.pipeline.run import Deps, run_audio, run_transcript
 
-app = FastAPI(title="VerbatimAI API", version="0.1.0")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("verbatim")
+
+MAX_AUDIO_BYTES = 25 * 1024 * 1024  # Groq Whisper's upload limit
+AUDIO_TYPES = (".mp3", ".wav", ".m4a", ".webm", ".ogg", ".mp4", ".flac", ".mpeg", ".mpga")
+
+
+def build_deps() -> Deps:
+    from app.clients.groq_client import GroqClient
+    from app.clients.tavily_client import TavilyClient
+
+    s = get_settings()
+    groq = GroqClient(s.groq_api_key, s.llm_model, s.stt_model)
+    return Deps(db=Database(s.database_path), bus=EventBus(), llm=groq, search=TavilyClient(s.tavily_api_key),
+                speech=groq)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    if not hasattr(app.state, "deps"):
+        app.state.deps = build_deps()
+    app.state.tasks = set()
+    yield
+    for t in app.state.tasks:
+        t.cancel()
+
+
+app = FastAPI(title="VerbatimAI API", version="0.2.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+class NewSession(BaseModel):
+    title: str = Field(default="Untitled session", max_length=200)
+
+
+class TranscriptIn(BaseModel):
+    text: str = Field(min_length=10, max_length=30_000)
+
+
+def deps(request: Request) -> Deps:
+    return request.app.state.deps
+
+
+def require_keys(request: Request) -> None:
+    if getattr(request.app.state, "skip_key_check", False):
+        return
+    if not get_settings().keys_configured:
+        raise HTTPException(503, "API keys missing: set GROQ_API_KEY and TAVILY_API_KEY in .env, then restart the API.")
+
+
+def require_session(request: Request, session_id: str) -> dict[str, Any]:
+    row = deps(request).db.get_session_row(session_id)
+    if row is None:
+        raise HTTPException(404, "session not found")
+    return row
+
+
+def start_once(request: Request, session_id: str, row: dict[str, Any], coro: Coroutine[Any, Any, None]) -> None:
+    if row["status"] != "created":
+        coro.close()
+        raise HTTPException(409, f"session already {row['status']}")
+    deps(request).db.set_session(session_id, status="queued")
+    task = asyncio.create_task(coro)
+    request.app.state.tasks.add(task)
+    task.add_done_callback(request.app.state.tasks.discard)
 
 
 @app.get("/health")
 def health() -> dict[str, object]:
-    settings = get_settings()
-    return {"status": "ok", "keys_configured": settings.keys_configured}
+    s = get_settings()
+    return {"status": "ok", "keys_configured": s.keys_configured, "llm_model": s.llm_model, "stt_model": s.stt_model}
+
+
+@app.post("/sessions", status_code=201)
+def create_session(body: NewSession, request: Request) -> dict[str, str]:
+    return {"id": deps(request).db.create_session(body.title.strip() or "Untitled session")}
+
+
+@app.get("/sessions")
+def list_sessions(request: Request) -> list[dict[str, Any]]:
+    return deps(request).db.list_sessions()
+
+
+@app.get("/sessions/{session_id}")
+def get_session(session_id: str, request: Request) -> dict[str, Any]:
+    view = deps(request).db.session_view(session_id)
+    if view is None:
+        raise HTTPException(404, "session not found")
+    return view
+
+
+@app.post("/sessions/{session_id}/transcript", status_code=202)
+async def post_transcript(session_id: str, body: TranscriptIn, request: Request) -> dict[str, str]:
+    require_keys(request)
+    row = require_session(request, session_id)
+    start_once(request, session_id, row, run_transcript(deps(request), session_id, body.text))
+    return {"status": "queued"}
+
+
+@app.post("/sessions/{session_id}/audio", status_code=202)
+async def post_audio(session_id: str, request: Request, file: UploadFile = File(...)) -> dict[str, str]:
+    require_keys(request)
+    row = require_session(request, session_id)
+    name = (file.filename or "audio.webm").lower()
+    if not name.endswith(AUDIO_TYPES):
+        raise HTTPException(415, f"unsupported audio type; use one of {', '.join(AUDIO_TYPES)}")
+    data = await file.read(MAX_AUDIO_BYTES + 1)
+    if len(data) > MAX_AUDIO_BYTES:
+        raise HTTPException(413, "audio file is larger than 25 MB")
+    if not data:
+        raise HTTPException(400, "empty audio file")
+    start_once(request, session_id, row, run_audio(deps(request), session_id, name, data))
+    return {"status": "queued"}
+
+
+@app.get("/sessions/{session_id}/events")
+async def events(
+    session_id: str,
+    request: Request,
+    after: int = Query(0, ge=0),
+    last_event_id: str | None = Header(default=None),
+) -> StreamingResponse:
+    row = require_session(request, session_id)
+    bus = deps(request).bus
+    start = int(last_event_id) if last_event_id and last_event_id.isdigit() else after
+
+    async def stream() -> AsyncIterator[str]:
+        yield "retry: 2000\n\n"
+        if row["status"] in ("done", "error") and not bus.has_log(session_id):
+            # finished before this server started: tell the client to load GET /sessions/{id}
+            yield f"event: done\ndata: {{\"type\": \"done\", \"claim_id\": null, \"data\": {{\"replay\": false}}}}\n\n"
+            return
+        async for ev in bus.subscribe(session_id, after=start):
+            if await request.is_disconnected():
+                return
+            yield ": keep-alive\n\n" if ev is None else ev.sse()
+
+    return StreamingResponse(stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

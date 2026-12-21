@@ -7,7 +7,7 @@ def test_health_never_leaks_keys(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "secret-groq")
     monkeypatch.setenv("TAVILY_API_KEY", "secret-tavily")
     body = TestClient(app).get("/health").json()
-    assert body == {"status": "ok", "keys_configured": True}
+    assert body["status"] == "ok" and body["keys_configured"] is True
     assert "secret" not in str(body)
 
 
