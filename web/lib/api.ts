@@ -1,0 +1,43 @@
+import type { Health, SessionSummary, SessionView } from "./types";
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
+  } catch {
+    throw new Error(`Cannot reach the API at ${API_URL}. Is it running?`);
+  }
+  if (!res.ok) {
+    let detail = `${res.status} ${res.statusText}`;
+    try {
+      const body = await res.json();
+      if (body?.detail) detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+    } catch {
+      /* keep status text */
+    }
+    throw new Error(detail);
+  }
+  return res.json() as Promise<T>;
+}
+
+const json = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const api = {
+  health: () => call<Health>("/health"),
+  sessions: () => call<SessionSummary[]>("/sessions"),
+  session: (id: string) => call<SessionView>(`/sessions/${id}`),
+  createSession: (title: string) => call<{ id: string }>("/sessions", json({ title })),
+  sendTranscript: (id: string, text: string) => call(`/sessions/${id}/transcript`, json({ text })),
+  sendAudio: (id: string, file: Blob, filename: string) => {
+    const form = new FormData();
+    form.append("file", file, filename);
+    return call(`/sessions/${id}/audio`, { method: "POST", body: form });
+  },
+  eventsUrl: (id: string) => `${API_URL}/sessions/${id}/events`,
+};

@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #070b10;
+  --color-panel: #0e141b;
+  --color-panel2: #131b24;
+  --color-line: #1f2a36;
+  --color-fg: #e6edf3;
+  --color-muted: #8b98a5;
+  --color-ok: #34d399;
+  --color-bad: #fb7185;
+  --color-unk: #fbbf24;
+  --color-live: #38bdf8;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  background: var(--color-ink);
+  color: var(--color-fg);
+}
+
+body {
+  background-image: radial-gradient(circle at 20% -10%, rgba(56, 189, 248, 0.08), transparent 40%),
+    radial-gradient(circle at 100% 0%, rgba(52, 211, 153, 0.05), transparent 35%);
+  background-attachment: fixed;
+}
+
+.grid-bg {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.enter {
+  animation: enter 0.35s ease-out both;
+}
+
+@keyframes scan {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+.scanning {
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.12), transparent);
+  background-size: 200% 100%;
+  animation: scan 1.6s linear infinite;
+}
+
+mark.evidence {
+  background: rgba(52, 211, 153, 0.18);
+  color: #d1fae5;
+  border-bottom: 2px solid var(--color-ok);
+  padding: 1px 2px;
+  border-radius: 2px;
+}
+mark.evidence.bad {
+  background: rgba(251, 113, 133, 0.16);
+  color: #ffe4e6;
+  border-bottom-color: var(--color-bad);
+}
+
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

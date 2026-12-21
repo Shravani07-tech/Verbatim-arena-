@@ -14,3 +14,5 @@ web/.next/
 web/out/
 .DS_Store
 .claude/settings.local.json
+.claude/launch.json
+web/next-env.d.ts

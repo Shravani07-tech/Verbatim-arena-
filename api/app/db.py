@@ -42,6 +42,24 @@ def new_id() -> str:
     return uuid.uuid4().hex[:12]
 
 
+MIN_PROSE_LINE = 40
+
+
+def prose_context(chunk: str, *, before: bool) -> str:
+    """Keep only the prose next to the quote: stop at short lines (menus, buttons, page chrome)."""
+    lines = chunk.split("\n")
+    if before:
+        lines.reverse()
+    kept = [lines[0]]  # the partial line touching the quote always stays
+    for line in lines[1:]:
+        if len(line.strip()) < MIN_PROSE_LINE:
+            break
+        kept.append(line)
+    if before:
+        kept.reverse()
+    return "\n".join(kept)
+
+
 def _bool(v: Any) -> bool | None:
     return None if v is None else bool(v)
 
@@ -197,8 +215,10 @@ class Database:
                 a, b = v["span_start"], v["span_end"]
                 src: dict[str, Any] = {"sid": s["sid"], "url": s["url"], "title": s["title"]}
                 if a is not None and b is not None:
-                    src |= {"before": text[max(0, a - CONTEXT_CHARS):a], "evidence": text[a:b],
-                            "after": text[b:b + CONTEXT_CHARS], "span_start": a, "span_end": b}
+                    src |= {"before": prose_context(text[max(0, a - CONTEXT_CHARS):a], before=True),
+                            "evidence": text[a:b],
+                            "after": prose_context(text[b:b + CONTEXT_CHARS], before=False),
+                            "span_start": a, "span_end": b}
                 else:
                     src |= {"before": "", "evidence": "", "after": text[:CONTEXT_CHARS]}
                 view["source"] = src
