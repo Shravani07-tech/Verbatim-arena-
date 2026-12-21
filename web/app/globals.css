@@ -1,26 +1,66 @@
 @import "tailwindcss";
 
-/* Verbatim Arena: an evidence sheet. Cool paper, navy ink, one highlighter.
-   Yellow means "code found these exact words in the source" and is used for nothing else. */
+/* Verbatim Arena — Arctic Sage Design System
+   Consistent botanical-slate editorial intelligence palette with WCAG-verified contrast
+   and GPU-composited motion primitives. */
+:root {
+  --sage-bg-main: #F4F7F2;
+  --sage-bg-secondary: #E8EFE8;
+  --sage-primary: #A3B9A5;
+  --sage-muted-teal: #526F70;
+  --sage-deep-forest: #354B40;
+  --sage-frost-blue: #DCEAF0;
+  --sage-card: #FFFFFF;
+  --sage-text-main: #26332D;
+  --sage-text-secondary: #78827A;
+  --sage-text-soft: #4B5B53;
+  --sage-border: #D5E0D6;
+  --sage-border-strong: #B6C7B9;
+}
+
 @theme inline {
-  --color-paper: #f5f6f8;
-  --color-sheet: #ffffff;
-  --color-ink: #18202e;
-  --color-soft: #4a5468;
-  --color-muted: #6b7385;
-  --color-line: #dde1e8;
-  --color-line-strong: #c3c9d4;
-  --color-mark: #ffe45c;
-  --color-ok: #17734a;
-  --color-ok-tint: #e3f2ea;
-  --color-bad: #c22f2a;
-  --color-bad-tint: #fbe7e5;
-  --color-unk: #5c6475;
-  --color-unk-tint: #eceef2;
-  --color-live: #2856c9;
-  --color-live-tint: #e7edfb;
+  --color-paper: var(--sage-bg-main);
+  --color-secondary-bg: var(--sage-bg-secondary);
+  --color-sheet: var(--sage-card);
+  --color-sage: var(--sage-primary);
+  --color-teal: var(--sage-muted-teal);
+  --color-forest: var(--sage-deep-forest);
+  --color-frost: var(--sage-frost-blue);
+
+  --color-ink: var(--sage-text-main);
+  --color-soft: var(--sage-text-soft);
+  --color-muted: var(--sage-text-secondary);
+  --color-line: var(--sage-border);
+  --color-line-strong: var(--sage-border-strong);
+
+  /* Evidence highlight wash */
+  --color-mark: #DCEAF0;
+  --color-mark-sage: #D8E8DA;
+
+  /* Verdict semantics: muted sage green, muted dusty red, muted amber */
+  --color-ok: #2E6248;
+  --color-ok-tint: #E6F0E8;
+  --color-ok-border: #A3B9A5;
+
+  --color-bad: #964141;
+  --color-bad-tint: #F7EAE9;
+  --color-bad-border: #CFA09E;
+
+  --color-unk: #875F1E;
+  --color-unk-tint: #F8F1E0;
+  --color-unk-border: #D2B679;
+
+  /* Active / checking accent */
+  --color-live: #526F70;
+  --color-live-tint: #DCEAF0;
+
   --font-sans: var(--font-plex);
   --font-serif: var(--font-source-serif);
+  --font-menu: var(--font-manrope), var(--font-jakarta), var(--font-plex), sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html,
@@ -38,37 +78,128 @@ body {
 }
 
 ::selection {
-  background: var(--color-mark);
+  background: var(--color-frost);
   color: var(--color-ink);
 }
 
 :focus-visible {
   outline: 2px solid var(--color-live);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
-/* the highlighter: a stroke that sweeps across the located words */
+/* Reusable Arctic Sage surface & interaction classes */
+.arctic-card {
+  background: var(--color-sheet);
+  border: 1px solid var(--color-line);
+  border-radius: 0.875rem;
+  box-shadow: 0 10px 30px -18px rgba(38, 51, 45, 0.14), 0 1px 2px rgba(38, 51, 45, 0.04);
+}
+
+.arctic-card-interactive {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+.arctic-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-sage);
+  box-shadow: 0 18px 38px -20px rgba(53, 75, 64, 0.22), 0 0 0 1px rgba(163, 185, 165, 0.28);
+}
+
+.arctic-btn-primary {
+  background: var(--color-forest);
+  color: var(--color-paper);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    box-shadow 200ms ease;
+  box-shadow: 0 6px 16px -8px rgba(53, 75, 64, 0.45);
+}
+.arctic-btn-primary:hover:not(:disabled) {
+  background: #2B3E35;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -8px rgba(53, 75, 64, 0.52);
+}
+.arctic-btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+
+.arctic-btn-secondary {
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line-strong);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+.arctic-btn-secondary:hover:not(:disabled) {
+  border-color: var(--color-teal);
+  background: var(--color-secondary-bg);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -10px rgba(53, 75, 64, 0.22);
+}
+.arctic-btn-secondary:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+
+.arctic-input {
+  background: var(--color-sheet);
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-ink);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.arctic-input::placeholder {
+  color: var(--color-muted);
+}
+.arctic-input:hover {
+  border-color: var(--color-sage);
+}
+.arctic-input:focus {
+  border-color: var(--color-teal);
+  box-shadow: 0 0 0 3px rgba(220, 234, 240, 0.85);
+}
+
+.arctic-border-glow {
+  box-shadow: 0 16px 40px -24px rgba(53, 75, 64, 0.25),
+    0 0 0 1px rgba(163, 185, 165, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Evidence Highlighter: sweeping Arctic Frost + Sage wash */
 mark.hl {
   color: inherit;
-  background-image: linear-gradient(transparent 12%, var(--color-mark) 12%, var(--color-mark) 88%, transparent 88%);
+  background-image: linear-gradient(
+    transparent 10%,
+    rgba(220, 234, 240, 0.92) 10%,
+    rgba(210, 229, 223, 0.88) 88%,
+    transparent 88%
+  );
   background-repeat: no-repeat;
   background-size: 100% 100%;
-  padding: 0 2px;
-  margin: 0 -2px;
+  padding: 0 3px;
+  margin: 0 -3px;
+  border-radius: 2px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 mark.hl.sweep {
   animation: sweep 0.9s cubic-bezier(0.6, 0, 0.2, 1) 0.15s both;
 }
-/* contradicting evidence: highlighted, then struck by a red proof line under it */
+/* Contradicting evidence: soft dusty rose wash + dusty-red proof underline */
 mark.hl.against {
+  background-image: linear-gradient(
+    transparent 10%,
+    rgba(247, 234, 233, 0.96) 10%,
+    rgba(243, 223, 221, 0.94) 88%,
+    transparent 88%
+  );
   text-decoration: underline;
   text-decoration-color: var(--color-bad);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
+
 @keyframes sweep {
   from {
     background-size: 0% 100%;
@@ -78,26 +209,186 @@ mark.hl.against {
   }
 }
 
-/* a claim still being checked: a quiet pulse on its left rule */
+/* Live checking pulse on claim left rule */
 @keyframes pulse-rule {
+  0%,
+  100% {
+    border-left-color: var(--color-live);
+  }
   50% {
-    border-left-color: var(--color-line);
+    border-left-color: var(--color-frost);
   }
 }
 .checking-rule {
-  animation: pulse-rule 1.2s ease-in-out infinite;
+  animation: pulse-rule 1.3s ease-in-out infinite;
+}
+
+/* Hero SSR-safe text entrance */
+@keyframes hero-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.hero-reveal {
+  animation: hero-reveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hero-reveal-delay-1 {
+  animation: hero-reveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+.hero-reveal-delay-2 {
+  animation: hero-reveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+/* Ambient animated gradient background */
+@keyframes arctic-gradient-shift {
+  0%,
+  100% {
+    transform: translate3d(0%, 0%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-2%, 2%, 0) scale(1.04);
+  }
+}
+.arctic-ambient-gradient {
+  animation: arctic-gradient-shift 16s ease-in-out infinite;
+}
+
+/* Gentle floating particle motion */
+@keyframes arctic-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(6px, -14px, 0);
+    opacity: 0.55;
+  }
+}
+.arctic-particle {
+  animation: arctic-float var(--float-dur, 9s) ease-in-out var(--float-delay, 0s) infinite;
+}
+
+/* Evidence panel scanning sweep */
+@keyframes arctic-scan {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+.arctic-scan-bar {
+  animation: arctic-scan 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Skeleton shimmer */
+@keyframes arctic-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+.arctic-skeleton {
+  background: linear-gradient(90deg, #E8EFE8 25%, #DCEAF0 50%, #E8EFE8 75%);
+  background-size: 200% 100%;
+  animation: arctic-shimmer 1.8s ease-in-out infinite;
+}
+
+/* Verification rings */
+@keyframes arctic-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes arctic-spin-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+.arctic-ring-outer {
+  animation: arctic-spin 1.8s linear infinite;
+}
+.arctic-ring-inner {
+  animation: arctic-spin-reverse 2.4s linear infinite;
+}
+
+/* FlowingMenu continuous marquee */
+@keyframes arctic-marquee-left {
+  0% {
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+@keyframes arctic-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+.arctic-marquee-left {
+  animation: arctic-marquee-left var(--marquee-dur, 12s) linear infinite;
+}
+.arctic-marquee-right {
+  animation: arctic-marquee-right var(--marquee-dur, 12s) linear infinite;
+}
+
+/* GooeyNav particle burst */
+@keyframes gooey-burst {
+  0% {
+    transform: translate3d(-50%, -50%, 0) scale(1);
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(calc(-50% + var(--gx, 0px)), calc(-50% + var(--gy, 0px)), 0) scale(var(--gs, 0.2));
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   mark.hl.sweep,
-  .checking-rule {
-    animation: none;
+  .checking-rule,
+  .hero-reveal,
+  .hero-reveal-delay-1,
+  .hero-reveal-delay-2,
+  .arctic-ambient-gradient,
+  .arctic-particle,
+  .arctic-scan-bar,
+  .arctic-skeleton,
+  .arctic-ring-outer,
+  .arctic-ring-inner,
+  .arctic-marquee-left,
+  .arctic-marquee-right {
+    animation: none !important;
+  }
+  .arctic-card-interactive,
+  .arctic-btn-primary,
+  .arctic-btn-secondary {
+    transition: none !important;
   }
 }
 
 @media print {
   body {
     background: white !important;
+    color: #18202E !important;
   }
   .no-print {
     display: none !important;

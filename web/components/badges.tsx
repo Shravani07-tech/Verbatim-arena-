@@ -1,4 +1,8 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
 import type { ClaimView, Verdict, VerdictView } from "@/lib/types";
+import { ArcticTooltip, VerificationRing } from "./MotionPrimitives";
 
 export const VERDICT_WORD: Record<Verdict, string> = {
   SUPPORTED: "Supported",
@@ -7,43 +11,76 @@ export const VERDICT_WORD: Record<Verdict, string> = {
 };
 
 const VERDICT_STYLE: Record<Verdict, string> = {
-  SUPPORTED: "text-ok bg-ok-tint border-ok/30",
-  CONTRADICTED: "text-bad bg-bad-tint border-bad/30",
-  UNVERIFIABLE: "text-unk bg-unk-tint border-unk/25",
+  SUPPORTED: "text-ok bg-ok-tint border-ok-border",
+  CONTRADICTED: "text-bad bg-bad-tint border-bad-border",
+  UNVERIFIABLE: "text-unk bg-unk-tint border-unk-border",
 };
 
 export const VERDICT_RULE: Record<Verdict, string> = {
   SUPPORTED: "border-l-ok",
   CONTRADICTED: "border-l-bad",
-  UNVERIFIABLE: "border-l-unk/50",
+  UNVERIFIABLE: "border-l-unk/65",
 };
 
 const VERDICT_ICON: Record<Verdict, string> = { SUPPORTED: "✓", CONTRADICTED: "✗", UNVERIFIABLE: "?" };
 
 export function VerdictBadge({ claim, size = "sm" }: { claim: ClaimView; size?: "sm" | "lg" }) {
-  const pad = size === "lg" ? "px-3 py-1 text-sm" : "px-2 py-0.5 text-xs";
+  const pad = size === "lg" ? "px-3.5 py-1.5 text-sm" : "px-2.5 py-0.5 text-xs";
   const base = `inline-flex items-center gap-1.5 shrink-0 rounded-full border font-medium whitespace-nowrap ${pad}`;
-  if (claim.status === "checking")
-    return (
-      <span className={`${base} text-live bg-live-tint border-live/25`}>
-        <span className="size-1.5 rounded-full bg-live animate-pulse" /> Checking
+  const stateKey = `${claim.status}-${claim.verdict?.final_verdict ?? "none"}`;
+
+  let badgeNode: React.ReactNode;
+  if (claim.status === "checking") {
+    badgeNode = (
+      <span className={`${base} text-live bg-live-tint border-teal/35`}>
+        <VerificationRing size="sm" />
+        Checking
       </span>
     );
-  if (claim.status === "opinion") return <span className={`${base} text-muted bg-sheet border-line`}>Opinion, not checked</span>;
-  if (claim.status === "error" || !claim.verdict)
-    return <span className={`${base} text-bad bg-sheet border-bad/30`}>Couldn&apos;t check</span>;
-  const v = claim.verdict.final_verdict;
+  } else if (claim.status === "opinion") {
+    badgeNode = (
+      <span className={`${base} text-soft bg-secondary-bg/85 border-line`}>
+        Opinion, not checked
+      </span>
+    );
+  } else if (claim.status === "error" || !claim.verdict) {
+    badgeNode = (
+      <span className={`${base} text-bad bg-bad-tint/65 border-bad-border`}>
+        Couldn&apos;t check
+      </span>
+    );
+  } else {
+    const v = claim.verdict.final_verdict;
+    badgeNode = (
+      <span className={`${base} ${VERDICT_STYLE[v]}`}>
+        <span aria-hidden className="font-semibold">
+          {VERDICT_ICON[v]}
+        </span>{" "}
+        {VERDICT_WORD[v]}
+      </span>
+    );
+  }
+
   return (
-    <span className={`${base} ${VERDICT_STYLE[v]}`}>
-      <span aria-hidden>{VERDICT_ICON[v]}</span> {VERDICT_WORD[v]}
-    </span>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.span
+        key={stateKey}
+        initial={{ opacity: 0, scale: 0.92, y: 2 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.92, y: -2 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="inline-flex shrink-0"
+      >
+        {badgeNode}
+      </motion.span>
+    </AnimatePresence>
   );
 }
 
 export function ruleFor(claim: ClaimView): string {
   if (claim.status === "checking") return "border-l-live checking-rule";
   if (claim.status === "done" && claim.verdict) return VERDICT_RULE[claim.verdict.final_verdict];
-  if (claim.status === "error") return "border-l-bad/40";
+  if (claim.status === "error") return "border-l-bad/50";
   return "border-l-line";
 }
 
@@ -83,24 +120,42 @@ export function checksFor(v: VerdictView): Check[] {
 
 export function CheckBadges({ verdict, compact = false }: { verdict: VerdictView; compact?: boolean }) {
   return (
-    <ul className={`flex flex-wrap ${compact ? "gap-x-3 gap-y-0.5 text-xs" : "gap-x-4 gap-y-1 text-[13px]"}`}>
-      {checksFor(verdict).map((c) => (
-        <li
-          key={c.label}
-          title={c.detail}
-          className={`inline-flex items-center gap-1.5 ${c.ok === true ? "text-ok" : c.ok === false ? "text-bad" : "text-muted"}`}
-        >
-          <span aria-hidden className="font-semibold">{c.ok === true ? "✓" : c.ok === false ? "✗" : "–"}</span>
-          {c.label}
-        </li>
-      ))}
+    <ul className={`flex flex-wrap ${compact ? "gap-x-3 gap-y-1 text-xs" : "gap-x-3.5 gap-y-1.5 text-[13px]"}`}>
+      {checksFor(verdict).map((c) => {
+        const cls =
+          c.ok === true
+            ? "text-ok"
+            : c.ok === false
+              ? "text-bad"
+              : "text-soft";
+        const content = (
+          <span
+            tabIndex={c.detail ? 0 : undefined}
+            className={`inline-flex items-center gap-1.5 ${c.detail ? "cursor-help underline decoration-dotted underline-offset-3" : ""} ${cls}`}
+          >
+            <span aria-hidden className="font-semibold">
+              {c.ok === true ? "✓" : c.ok === false ? "✗" : "–"}
+            </span>
+            {c.label}
+          </span>
+        );
+        return (
+          <li key={c.label} title={c.detail}>
+            {c.detail ? <ArcticTooltip content={c.detail}>{content}</ArcticTooltip> : content}
+          </li>
+        );
+      })}
       {!!verdict.corroboration?.length && (
-        <li className="text-ok">
+        <li className="inline-flex items-center gap-1 font-medium text-ok">
           <span aria-hidden className="font-semibold">+</span> {verdict.corroboration.length} more{" "}
           {verdict.corroboration.length === 1 ? "site agrees" : "sites agree"}
         </li>
       )}
-      {verdict.cached && <li className="text-live">Reused from an earlier check</li>}
+      {verdict.cached && (
+        <li className="inline-flex items-center gap-1 text-teal font-medium">
+          <span aria-hidden>•</span> Reused from an earlier check
+        </li>
+      )}
     </ul>
   );
 }
