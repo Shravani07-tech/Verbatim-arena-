@@ -60,7 +60,7 @@ export class ChatClient implements LLMClient {
   private async post(p: Provider, model: string, messages: Message[], temperature: number): Promise<Response> {
     const key = `${p.name}\u0000${model}`;
     const headers = { Authorization: `Bearer ${p.api_key}`, "Content-Type": "application/json", ...p.extra_headers };
-    const opts = { timeoutMs: 90_000, ...this.retry, service: `${p.name} chat (${model})` };
+    const opts = { timeoutMs: 25_000, retries: 1, ...this.retry, service: `${p.name} chat (${model})` };
     const jsonMode = !this.noJsonMode.has(key);
     const send = (json: boolean) =>
       requestWithRetry(`${p.base_url}/chat/completions`, {

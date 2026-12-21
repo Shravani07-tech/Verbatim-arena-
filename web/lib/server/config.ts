@@ -24,8 +24,8 @@ function loadRootEnv(): void {
   }
 }
 
-export const DEFAULT_OPENROUTER_MODELS = "z-ai/glm-5.3:free,google/gemma-4-31b-it:free";
-export const DEFAULT_NVIDIA_MODELS = "moonshotai/kimi-k3.1-pro,z-ai/glm-5.3-flash";
+export const DEFAULT_OPENROUTER_MODELS = "openrouter/free,meta-llama/llama-3.3-70b-instruct:free,google/gemma-4-31b-it:free";
+export const DEFAULT_NVIDIA_MODELS = "meta/llama-3.3-70b-instruct,z-ai/glm-5.3-flash";
 
 const env = (name: string) => (process.env[name] ?? "").trim();
 const list = (name: string, def: string) => (env(name) || def).split(",").map((m) => m.trim()).filter(Boolean);

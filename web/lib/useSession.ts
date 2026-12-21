@@ -70,6 +70,8 @@ export function useLiveSession(id: string): LiveState {
                 return { ...st, status: "done" };
               case "error":
                 return { ...st, status: "error", error: String(ev.data.error ?? "pipeline failed") };
+              case "segment_error":
+                return { ...st, error: st.error || String(ev.data.error ?? "claim extraction failed") };
               default:
                 return st;
             }
