@@ -1,9 +1,6 @@
 .git
-.venv
 .env
 data
-**/__pycache__
-**/.pytest_cache
 web/node_modules
 web/.next
 eval/cache

@@ -21,7 +21,7 @@ text, located by code.
 you talk) · **paste a link** (news article, or a YouTube video via its captions) · watch two AIs debate. Every
 report has a share link with a preview card.
 
-**Demo video:** _add link_ · **Live link:** _add link (free tiers sleep; Docker below is the reliable path)_ · Free deployment guide: [`docs/DEPLOY.md`](docs/DEPLOY.md)
+**Demo video:** _add link_ · **Live link:** _add link_ · Deployment guide (Vercel + Neon, free): [`docs/DEPLOY.md`](docs/DEPLOY.md)
 
 ---
 
@@ -32,10 +32,10 @@ A complete system of five components that work together and start with one comma
 | # | Component | Tech | What it does |
 |---|-----------|------|--------------|
 | 1 | Web UI | Next.js 16, Tailwind 4, EventSource | Paste / upload / record / live mic / link input, live claim feed over SSE, evidence view with the quote highlighted inside its source and corroborating sites, printable and shareable report with an Open Graph preview |
-| 2 | API service | Python 3.12, FastAPI, uvicorn | Sessions, uploads, live audio chunks, links, SSE stream with replay, starts the pipeline |
-| 3 | Pipeline | asyncio modules | Transcribe → extract claims → cache → retrieve → judge → **gate** |
-| 4 | Storage + cache | SQLite | Sessions, segments, claims, sources, verdicts with every check result; verified claims reused |
-| 5 | Eval harness | Python CLI | 40 labeled claims, three-mode ablation, `eval/results.md` |
+| 2 | API service | Next.js route handlers (TypeScript), `after()` background jobs | Sessions, uploads, live audio chunks, links, SSE stream with replay, starts the pipeline |
+| 3 | Pipeline | TypeScript modules | Transcribe → extract claims → cache → retrieve → judge → **gate** |
+| 4 | Storage + cache | Postgres (Neon) or in-memory | Sessions, segments, claims, sources, verdicts with every check result, events; verified claims reused |
+| 5 | Eval harness | TypeScript CLI (`tsx`) | 40 labeled claims, three-mode ablation, `eval/results.md` |
 
 External services: an LLM for claim extraction and judging, through **OpenRouter** first and **NVIDIA NIM** when
 OpenRouter's quota runs out (models set in `.env`; the client falls back across models and providers), and
@@ -51,21 +51,21 @@ are switched off with a clear message, and pasted text and links still work.
 └──────────────┬─────────────────────────────────────▲──────────────────┘
                │ REST (create session, upload)       │ SSE (replay via Last-Event-ID)
                ▼                                     │
-┌──────────────────────────── API (FastAPI) ─────────┴──────────────────┐
-│  PIPELINE (one asyncio task per session, 3 claim checks in parallel)  │
+┌─────────────────────── API (Next.js app/api) ──────┴──────────────────┐
+│  PIPELINE (one background job per session, 3 claim checks at once)    │
 │  ① Ingest (text, audio, 10 s live chunks, article, YouTube captions)  │
 │  ─► ② Speech-to-text (optional) ─► ③ Extract claims (LLM) ─► ④ Cache  │
 │  ⑤ Retrieve (Tavily, most credible site first) ─► ⑥ Judge (LLM)      │
 │  ─► ⑦ VERBATIM GATE (plain code) + corroboration ─► ⑧ Persist + emit  │
 └──────────────┬────────────────────────────────────────────────────────┘
                ▼
-   SQLite: sessions · segments · claims · sources · verdicts · cache
+   Postgres / memory: sessions · segments · claims · sources · verdicts · events · cache
    Eval harness: eval/claims.jsonl → baseline vs gated → eval/results.md
 ```
 
 ## The Verbatim Gate
 
-[`api/app/pipeline/gate.py`](api/app/pipeline/gate.py), plain deterministic code with no LLM calls.
+[`web/lib/server/gate.ts`](web/lib/server/gate.ts), plain deterministic code with no LLM calls.
 
 1. **Existence.** The quote must be in the cited source: an exact match after normalizing case, unicode
    quotes/dashes and whitespace; then a punctuation-insensitive match; then a fuzzy match (≥ 95), allowed only if
@@ -120,7 +120,7 @@ the **same sources and the same judge output**. Run with `make eval`.
 > original provider. The app now uses OpenRouter and NVIDIA NIM with different default models, which have **not
 > been benchmarked yet**. The gate is the same code whichever model judges, so the made-up-evidence guarantee
 > holds; accuracy and abstention may differ. Measure a new judge with
-> `python -m eval.run --provider nvidia --model <model>`. The saved judgments re-score with no API calls.
+> `npm run eval -- --provider nvidia --model <model>` (from `web/`). The saved judgments re-score with no API calls.
 
 | Mode | Made-up evidence on screen | Accuracy (answered) | Abstention | Overall accuracy | Answered |
 |---|---|---|---|---|---|
@@ -170,7 +170,7 @@ judge (same cached search results, no model fallback, nothing tuned afterwards).
 
 Full per-claim results: [`eval/results.md`](eval/results.md) (120b) and
 [`eval/results_gpt-oss-20b.md`](eval/results_gpt-oss-20b.md) (20b). Reproduce with
-`PYTHONPATH=api python -m eval.run --model openai/gpt-oss-20b`.
+`npm run eval -- --model openai/gpt-oss-20b` (from `web/`).
 
 ### Where VerbatimAI fails
 
@@ -208,26 +208,27 @@ cp .env.example .env      # add OPENROUTER_API_KEY and/or NVIDIA_API_KEY, and TA
 make up                   # or: docker compose up --build
 ```
 
-Open http://localhost:3000. The API is on http://localhost:8000 (`/health` shows whether keys are configured,
-never the keys themselves). Without keys the app starts and shows a clear "add API keys" message; there is no
+Open http://localhost:3000. The API is part of the same app, under http://localhost:3000/api (`/api/health` shows
+whether keys are configured, never the keys themselves). Without keys the app starts and shows a clear "add API keys" message; there is no
 demo or fake data anywhere.
 
-**Without Docker** (Python 3.12+, Node 20+):
+**Without Docker** (Node 20+): one process serves the UI and the API.
 
 ```bash
-python -m venv .venv && .venv/bin/python -m pip install -r api/requirements.txt   # Windows: .venv\Scripts\python
-cd api && ../.venv/bin/python -m uvicorn app.main:app --port 8000       # terminal 1
-cd web && npm install && npm run dev                                     # terminal 2
+cd web && npm install && npm run dev     # reads ../.env
 ```
 
-Check one claim from the terminal: `cd api && python -m app.cli "India's GDP grew 8.2% in FY24"`.
+Without `DATABASE_URL` the data is kept in memory and is gone on restart. Set it to a Postgres connection string
+(Neon on Vercel) to keep it; the tables are created on first use. Deploying: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+Check one claim from the terminal: `cd web && npm run check -- "India's GDP grew 8.2% in FY24"`.
 
 **Tests and eval:**
 
 ```bash
-make test     # 212 pytest tests; all external APIs are faked
-ruff check api eval && npx pyright   # lint and type check, as CI runs them
-make eval     # PYTHONPATH=api python -m eval.run  (add --fresh to re-query the APIs)
+make test        # 829 vitest tests; all external APIs are faked, the Postgres store runs on PGlite
+make typecheck   # tsc, as CI runs it
+make eval        # npm run eval  (add -- --fresh to re-query the APIs, -- --check to compare with the published results)
 ```
 
 ## Technical decisions
@@ -243,8 +244,13 @@ make eval     # PYTHONPATH=api python -m eval.run  (add --fresh to re-query the 
   and "8.2%" vs "7.2%" around 96. A cache hit here also needs identical numbers and negations.
 - **Why SSE over WebSockets?** Traffic is one-way (server → browser), SSE reconnects automatically, and with a
   per-session event log plus `Last-Event-ID` a late or reconnecting tab replays everything it missed.
-- **Why SQLite?** Zero setup, one file, transactional, enough for a single-node demo; the schema stores every
-  check result so the UI badges and the benchmark read the same data.
+- **Why Postgres (Neon)?** Vercel functions have no lasting disk and many can run at once, so sessions, verdicts
+  and the event log live in a shared database; Neon's free tier connects to Vercel in a few clicks. Without it, an
+  in-memory store keeps local runs at zero setup. Both stores pass the same contract tests. The schema stores
+  every check result so the UI badges and the benchmark read the same data.
+- **Why TypeScript only?** One language and one deploy: the UI and the API are one Next.js app on Vercel. The
+  port from Python was checked against the original: the fuzzy matcher reproduces rapidfuzz on 606 cases, and the
+  benchmark re-scores to byte-identical `eval/results*.md` and `.json`.
 - **Why passages for the judge?** The judge reads the top passages of each page (small prompt, fewer rate-limit
   hits); the gate still checks the quote against the full page text.
 - **Model choice.** The spec named `llama-3.3-70b-versatile` on Groq, which Groq has retired. The benchmark used
@@ -307,13 +313,13 @@ overlay for YouTube/Meet · recomputing number claims from official datasets · 
 ## Repository layout
 
 ```
-api/app/main.py            FastAPI routes + SSE
-api/app/events.py          replayable per-session event log
-api/app/db.py              SQLite schema and queries
-api/app/pipeline/          ingest, extract, cache, retrieve, judge, gate, numbers, entity, events,
-                           credibility, run
-api/app/clients/           OpenRouter/NVIDIA chat, optional speech-to-text, Tavily; bounded retries
-api/tests/                 pytest suite (fakes only, no network)
-eval/                      claims.jsonl, run.py, results.md
-web/                       Next.js app: /, /session/[id], /session/[id]/report
+web/app/                   pages (/, /arena, /session/[id], /session/[id]/report) and the API (app/api)
+web/app/api/               route handlers: sessions, transcript, audio, live, link, arena, SSE events, health
+web/lib/server/            ingest, extract, cache, retrieve, judge, gate, numbers, entity, eventCheck,
+                           credibility, fuzz, run, arena
+web/lib/server/clients/    OpenRouter/NVIDIA chat, optional speech-to-text, Tavily; bounded retries
+web/lib/server/store/      Postgres (Neon) and in-memory stores, one interface; replayable event log
+web/scripts/check.ts       check one claim from the terminal
+web/test/                  vitest suite (fakes only, no network)
+eval/                      claims.jsonl, run.ts, results.md
 ```

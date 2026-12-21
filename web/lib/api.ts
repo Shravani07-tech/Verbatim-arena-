@@ -1,6 +1,7 @@
 import type { Health, SessionSummary, SessionView } from "./types";
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+// The API is part of this Next.js app (app/api). NEXT_PUBLIC_API_URL can point the UI at another deployment.
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "/api").replace(/\/$/, "");
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;

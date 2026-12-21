@@ -1,33 +1,12 @@
 services:
-  api:
-    build:
-      context: .
-      dockerfile: api/Dockerfile
-    env_file: .env
-    environment:
-      DATABASE_PATH: /data/verbatim.db
-    volumes:
-      - verbatim-data:/data
-    ports:
-      - "8000:8000"
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-
   web:
     build:
       context: web
-      args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
-    environment:
-      API_INTERNAL_URL: http://api:8000  # for link previews rendered on the server
+    env_file: .env
     ports:
       - "3000:3000"
-    depends_on:
-      api:
-        condition: service_healthy
-
-volumes:
-  verbatim-data:
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5

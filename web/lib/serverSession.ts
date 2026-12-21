@@ -1,16 +1,13 @@
-// Used only by server code (link previews).
+// Used only by server code (link previews): reads the store directly, no HTTP call.
+import { getStore } from "./server/store";
+import { sessionView } from "./server/store/views";
 import type { SessionView } from "./types";
-
-// On the server (link previews), Docker needs the API's internal address; the browser uses the public one.
-const BASE = (process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
 export async function fetchSession(id: string): Promise<SessionView | null> {
   try {
-    const res = await fetch(`${BASE}/sessions/${encodeURIComponent(id)}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(2500),
-    });
-    return res.ok ? ((await res.json()) as SessionView) : null;
+    const timeout = new Promise<null>((r) => setTimeout(() => r(null), 2500));
+    const b = await Promise.race([getStore().sessionBundle(id), timeout]);
+    return b ? (sessionView(b) as unknown as SessionView) : null;
   } catch {
     return null; // a preview is a nice-to-have; never block the page on it
   }

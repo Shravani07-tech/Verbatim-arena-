@@ -1,19 +1,19 @@
-.PHONY: up down test eval api web
+.PHONY: up down dev test eval typecheck
 
-up:          ## start api + web with docker compose
+up:          ## build and start the app with docker compose
 	docker compose up --build
 
 down:
 	docker compose down
 
-test:        ## run the API test suite
-	cd api && python -m pytest -q
+dev:         ## run the app locally without docker (UI + API on http://localhost:3000)
+	cd web && npm run dev
+
+test:        ## run the test suite (all external APIs are faked)
+	cd web && npm test
+
+typecheck:
+	cd web && npm run typecheck
 
 eval:        ## run the three-mode benchmark
-	PYTHONPATH=api python -m eval.run
-
-api:         ## run the API locally without docker
-	cd api && python -m uvicorn app.main:app --reload --port 8000
-
-web:         ## run the web UI locally without docker
-	cd web && npm run dev
+	cd web && npm run eval

@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// A live dashboard: everything is client-rendered from the API, so no caching features are needed.
+// A live dashboard: pages are client-rendered from the built-in API (app/api), so no caching features are needed.
 const nextConfig: NextConfig = {
   output: "standalone",
   turbopack: {

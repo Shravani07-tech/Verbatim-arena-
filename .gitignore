@@ -2,15 +2,13 @@
 .env.local
 data/
 *.db
-__pycache__/
-*.pyc
-.pytest_cache/
-.venv/
-venv/
-.mypy_cache/
-.ruff_cache/
 node_modules/
+# leftovers from the old Python version, if still on disk
+.venv/
+__pycache__/
+.ruff_cache/
 web/.next/
+web/tsconfig.tsbuildinfo
 web/out/
 .DS_Store
 .claude/settings.local.json

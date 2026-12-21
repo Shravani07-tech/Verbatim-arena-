@@ -1,6 +1,0 @@
-{
-  "include": ["api/app", "eval"],
-  "extraPaths": ["api"],
-  "pythonVersion": "3.12",
-  "typeCheckingMode": "standard"
-}

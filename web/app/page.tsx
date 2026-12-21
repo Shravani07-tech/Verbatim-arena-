@@ -42,7 +42,7 @@ export default function Home() {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    api.health().then(setHealth).catch(() => setHealthErr("The checking service isn't reachable. Start the API, then reload this page."));
+    api.health().then(setHealth).catch(() => setHealthErr("The checking service isn't reachable. Start the app (npm run dev), then reload this page."));
     api.sessions().then(setSessions).catch(() => {});
   }, []);
 
@@ -163,7 +163,7 @@ export default function Home() {
           <div className="min-w-0 space-y-4">
             {(keysMissing || healthErr) && (
               <p className="border-l-2 border-bad pl-4 text-sm text-bad">
-                {healthErr || "The API keys are missing. Add OPENROUTER_API_KEY or NVIDIA_API_KEY, and TAVILY_API_KEY, to .env, then restart the API."}
+                {healthErr || "The API keys are missing. Add OPENROUTER_API_KEY or NVIDIA_API_KEY, and TAVILY_API_KEY, to .env (or the Vercel project settings), then restart or redeploy."}
               </p>
             )}
             <div role="tablist" aria-label="Input type" className="inline-flex rounded-lg bg-paper p-1 ring-1 ring-line">

@@ -81,7 +81,7 @@ export function LiveSession({ id, listen = false }: { id: string; listen?: boole
         <p className="mt-3 text-soft leading-relaxed">
           {/not found/i.test(error)
             ? "There's no check with this link. It may have been made on another server, or the link is incomplete."
-            : `The checking service didn't answer (${error}). Make sure the API is running, then reload.`}
+            : `The checking service didn't answer (${error}). Make sure the app is running, then reload.`}
         </p>
         <Link href="/" className="mt-6 inline-block rounded-md bg-ink px-5 py-2.5 text-sm font-semibold text-paper hover:bg-ink/90">
           Start a new check
