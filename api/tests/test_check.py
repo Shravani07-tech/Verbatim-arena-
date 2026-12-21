@@ -1,9 +1,8 @@
-import json
 import asyncio
+import json
 
 import httpx
 import pytest
-
 from app.clients.base import LLMOutputError, SearchResult
 from app.clients.groq_client import GroqClient
 from app.clients.http import ExternalAPIError, request_with_retry
@@ -11,6 +10,7 @@ from app.models import ExtractedClaims
 from app.pipeline.check import check_claim
 from app.pipeline.extract import extract_claims
 from app.pipeline.retrieve import clean_text, select_passages, to_sources
+
 from tests.fakes import FakeLLM, FakeSearch
 
 PAGE = (

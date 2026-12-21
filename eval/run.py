@@ -151,7 +151,7 @@ def metrics(rows: list[Row], mode: str) -> dict[str, float | int]:
     correct_answered = [x for x in answered if x[1]["final"] == x[0].label]
     real_but_wrong = [x for x in answered if x[1]["evidence_real"] and x[1]["final"] != x[0].label]
     correct_all = [x for x in finals if x[1]["final"] == x[0].label]
-    pct = lambda a, b: round(100 * a / b, 1) if b else 0.0  # noqa: E731
+    pct = lambda a, b: round(100 * a / b, 1) if b else 0.0
     return {
         "n": len(ok),
         "answered": len(answered),
@@ -201,7 +201,7 @@ def write_report(rows: list[Row], model: str, path: Path) -> str:
     L.append("\n## Every claim\n")
     L.append("| ID | Claim | Label | Model | A | B | C | Quote match | Numbers | Subject | Latency |")
     L.append("|---|---|---|---|---|---|---|---|---|---|---|")
-    mark = lambda r, m: ("✓ " if r.modes[m]["final"] == r.label else "✗ ") + r.modes[m]["final"]  # noqa: E731
+    mark = lambda r, m: ("✓ " if r.modes[m]["final"] == r.label else "✗ ") + r.modes[m]["final"]
     for r in rows:
         if r.error:
             L.append(f"| {r.id} | {r.claim} | {r.label} | ERROR | | | | | | | `{r.error}` |")
@@ -222,7 +222,7 @@ def write_report(rows: list[Row], model: str, path: Path) -> str:
     return text
 
 
-async def main_async(fresh: bool, only: str | None) -> int:
+async def main_async(fresh: bool, only: str | None, model: str | None = None) -> int:
     s = get_settings()
     if not s.keys_configured:
         print("Missing GROQ_API_KEY / TAVILY_API_KEY in .env", file=sys.stderr)
@@ -231,17 +231,20 @@ async def main_async(fresh: bool, only: str | None) -> int:
     rows = [Row(**json.loads(line)) for line in (ROOT / "claims.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     if only:
         rows = [r for r in rows if r.id.startswith(only)]
-    llm = GroqClient(s.groq_api_key, s.llm_model, s.stt_model, fallback_models=s.fallback_models)
+    judge_model = model or s.llm_model
+    # a benchmark measures one model: no fallback, so every judgment really comes from judge_model
+    llm = GroqClient(s.groq_api_key, judge_model, s.stt_model)
     search = TavilyClient(s.tavily_api_key)
     sem = asyncio.Semaphore(CONCURRENCY)
-    print(f"Running {len(rows)} claims with {s.llm_model} ...")
+    print(f"Running {len(rows)} claims with {judge_model} ...")
     try:
         await asyncio.gather(*(run_one(r, llm, search, fresh, sem) for r in rows))
     finally:
         await llm.aclose()
         await search.aclose()
-    (ROOT / "results.json").write_text(json.dumps([asdict(r) for r in rows], indent=1), encoding="utf-8")
-    report = write_report(rows, s.llm_model, ROOT / "results.md")
+    suffix = "" if judge_model == s.llm_model else "_" + judge_model.split("/")[-1]
+    (ROOT / f"results{suffix}.json").write_text(json.dumps([asdict(r) for r in rows], indent=1), encoding="utf-8")
+    report = write_report(rows, judge_model, ROOT / f"results{suffix}.md")
     print("\n" + report.split("## Trap claims")[0])
     return 0
 
@@ -250,9 +253,10 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--fresh", action="store_true", help="ignore eval/cache and call the APIs again")
     p.add_argument("--only", help="run only claim ids with this prefix, e.g. x")
+    p.add_argument("--model", help="judge model (default GROQ_LLM_MODEL); results go to results_<model>.md")
     a = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
-    raise SystemExit(asyncio.run(main_async(a.fresh, a.only)))
+    raise SystemExit(asyncio.run(main_async(a.fresh, a.only, a.model)))
 
 
 if __name__ == "__main__":

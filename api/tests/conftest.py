@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import pytest
-
 from app.clients.base import SearchResult, TranscriptPiece
 from app.db import Database
 from app.events import EventBus
 from app.pipeline.run import Deps
+
 from tests.fakes import FakeLLM, FakeSearch, FakeSpeech
 
 PAGE = (

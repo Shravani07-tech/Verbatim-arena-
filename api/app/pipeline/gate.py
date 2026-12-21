@@ -15,9 +15,22 @@ from typing import Literal
 
 from rapidfuzz import fuzz
 
-from app.models import GateResult, Judgment, MatchType, NumCheck, Relevance, Source, Verdict
+from app.models import (
+    GateResult,
+    Judgment,
+    MatchType,
+    NumCheck,
+    Relevance,
+    Source,
+    Verdict,
+)
 from app.pipeline.entity import entity_check
-from app.pipeline.normalize import loosen_with_map, negation_count, normalize_with_map, to_original_span
+from app.pipeline.normalize import (
+    loosen_with_map,
+    negation_count,
+    normalize_with_map,
+    to_original_span,
+)
 from app.pipeline.numbers import has_conflicting_number, number_check
 
 MIN_QUOTE_CHARS = 25

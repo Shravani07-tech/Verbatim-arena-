@@ -1,5 +1,4 @@
 import pytest
-
 from app.models import Judgment, Source
 from app.pipeline.gate import find_quote, gate
 

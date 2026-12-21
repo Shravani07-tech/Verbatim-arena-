@@ -26,10 +26,10 @@ _NUM = r"(?P<num>\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
 _SCALES = r"(?P<scale>(?:\s*(?:thousand|million|billion|trillion|lakhs?|crores?|bn|mn|tn)\b)*)"
 _PCT = r"(?P<pct>\s*%|\s*per\s?cent\b|\s*pct\b)?"
 _MONEY_WORD = r"(?P<mw>\s*(?:dollars|rupees|euros|pounds)\b)?"
-NUM_RE = re.compile(rf"{_CUR}?(?<![\w.])(?<![A-Za-z]-){_NUM}(?![\d]){_SCALES}{_PCT}{_MONEY_WORD}", re.I)
+NUM_RE = re.compile(rf"{_CUR}?(?<![\w.])(?<![A-Za-z]-){_NUM}(?![\d]){_SCALES}{_PCT}{_MONEY_WORD}", re.IGNORECASE)
 
 # FY24, FY 2023-24, FY2024 -> the fiscal year's end year
-FY_RE = re.compile(r"\bFY\s?'?(\d{4}|\d{2})(?:\s?[-/]\s?(\d{2,4}))?\b", re.I)
+FY_RE = re.compile(r"\bFY\s?'?(\d{4}|\d{2})(?:\s?[-/]\s?(\d{2,4}))?\b", re.IGNORECASE)
 # 2023-24 -> 2023 and 2024
 RANGE_RE = re.compile(r"(?<![\d.,])(1[5-9]\d\d|20\d\d)\s?-\s?(\d{2})(?![\d%])")
 
@@ -71,7 +71,7 @@ def extract_numbers(text: str) -> list[Num]:
 
     for m in NUM_RE.finditer(s):
         num = m.group("num")
-        scale = math.prod(SCALE[w.lower()] for w in re.findall(r"[a-z]+", m.group("scale"), re.I))
+        scale = math.prod(SCALE[w.lower()] for w in re.findall(r"[a-z]+", m.group("scale"), re.IGNORECASE))
         value = float(num.replace(",", "")) * scale
         decimals = len(num.split(".")[1]) if "." in num else 0
         if m.group("pct"):

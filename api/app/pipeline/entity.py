@@ -13,18 +13,11 @@ from rapidfuzz import fuzz
 from app.pipeline.normalize import normalize
 
 STOP = frozenset(
-    """a an the in on at of for to by from with and or but as is are was were be been it its this that these
-    those there their they he she we you i his her our my your according after before during since while when
-    if though although however also about over under than more most less some many all every each both no not
-    yes today yesterday tomorrow
-    january february march april may june july august september october november december
-    monday tuesday wednesday thursday friday saturday sunday
-    celsius fahrenheit kelvin""".split()  # units are not subjects
+    ["a", "an", "the", "in", "on", "at", "of", "for", "to", "by", "from", "with", "and", "or", "but", "as", "is", "are", "was", "were", "be", "been", "it", "its", "this", "that", "these", "those", "there", "their", "they", "he", "she", "we", "you", "i", "his", "her", "our", "my", "your", "according", "after", "before", "during", "since", "while", "when", "if", "though", "although", "however", "also", "about", "over", "under", "than", "more", "most", "less", "some", "many", "all", "every", "each", "both", "no", "not", "yes", "today", "yesterday", "tomorrow", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "celsius", "fahrenheit", "kelvin"]  # units are not subjects
 )
 # common sentence-start subjects that are not names
 GENERIC = frozenset(
-    """scientists researchers studies study experts people humans children doctors women men water research
-    data reports report most nearly around almost every global world earth sun moon government""".split()
+    ["scientists", "researchers", "studies", "study", "experts", "people", "humans", "children", "doctors", "women", "men", "water", "research", "data", "reports", "report", "most", "nearly", "around", "almost", "every", "global", "world", "earth", "sun", "moon", "government"]
 )
 CONNECTORS = frozenset({"of", "the", "and", "de", "for", "&"})
 

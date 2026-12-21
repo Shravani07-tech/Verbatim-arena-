@@ -1,8 +1,8 @@
 import asyncio
 
+from app.clients.base import TranscriptPiece
 from app.events import EventBus
 from app.pipeline.ingest import group_pieces, split_transcript
-from app.clients.base import TranscriptPiece
 
 
 def test_late_subscriber_gets_full_history_and_live_events():

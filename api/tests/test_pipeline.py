@@ -68,8 +68,8 @@ def test_empty_audio_fails_honestly(fake_deps):
 
 
 def test_failed_session_never_leaves_claims_checking(fake_deps):
-    from app.pipeline.run import SessionRunner
     from app.pipeline.ingest import Seg
+    from app.pipeline.run import SessionRunner
 
     d = fake_deps
     sid = d.db.create_session("t")

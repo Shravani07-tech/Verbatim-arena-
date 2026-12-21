@@ -1,6 +1,7 @@
 import asyncio
 
 from app.pipeline.arena import run_arena, score
+
 from tests.conftest import extract_handler, judge_handler
 
 

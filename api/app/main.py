@@ -1,11 +1,12 @@
 """FastAPI app: sessions, uploads, the SSE event stream and the pipeline launcher."""
+
 from __future__ import annotations
 
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -118,7 +119,7 @@ async def post_transcript(session_id: str, body: TranscriptIn, request: Request)
 
 
 @app.post("/sessions/{session_id}/audio", status_code=202)
-async def post_audio(session_id: str, request: Request, file: UploadFile = File(...)) -> dict[str, str]:
+async def post_audio(session_id: str, request: Request, file: Annotated[UploadFile, File()]) -> dict[str, str]:
     require_keys(request)
     row = require_session(request, session_id)
     name = (file.filename or "audio.webm").lower()
@@ -166,7 +167,7 @@ async def events(
         yield "retry: 2000\n\n"
         if row["status"] in ("done", "error") and not bus.has_log(session_id):
             # finished before this server started: tell the client to load GET /sessions/{id}
-            yield f"event: done\ndata: {{\"type\": \"done\", \"claim_id\": null, \"data\": {{\"replay\": false}}}}\n\n"
+            yield "event: done\ndata: {\"type\": \"done\", \"claim_id\": null, \"data\": {\"replay\": false}}\n\n"
             return
         async for ev in bus.subscribe(session_id, after=start):
             if await request.is_disconnected():

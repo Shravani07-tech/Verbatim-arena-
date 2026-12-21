@@ -1,6 +1,6 @@
-from eval.run import Row, metrics, score_modes, strict_in_source
-
 from app.models import Judgment, Source
+
+from eval.run import Row, metrics, score_modes, strict_in_source
 
 SRC = {"S1": Source(sid="S1", url="u", title="Mars", raw_text="Mars has two small moons, Phobos and Deimos. It is red.")}
 

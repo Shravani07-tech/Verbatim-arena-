@@ -1,4 +1,10 @@
-from app.pipeline.normalize import loosen_with_map, negation_count, normalize, normalize_with_map, to_original_span
+from app.pipeline.normalize import (
+    loosen_with_map,
+    negation_count,
+    normalize,
+    normalize_with_map,
+    to_original_span,
+)
 
 
 def test_curly_quotes_dashes_and_case():

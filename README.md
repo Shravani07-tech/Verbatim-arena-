@@ -11,6 +11,9 @@ claim, and that it is about the claim's subject. If any check fails, the verdict
 `UNVERIFIABLE`. The gate can never upgrade a verdict, and the evidence on screen is always the source's own
 text, located by code.
 
+**Measured:** on 40 labeled claims, a plain LLM fact-checker put evidence on screen that isn't in its source
+5.7% of the time with `gpt-oss-120b` and 14.7% with `gpt-oss-20b`. With the Verbatim Gate: 0% for both.
+
 > The VerbatimAI concept was prototyped in an earlier project. This repository is a ground-up rebuild with a
 > new architecture, written entirely during Code Olympics Winter 2026.
 
@@ -119,7 +122,27 @@ gate itself takes milliseconds.
   denials. That run also lost 10 claims to rate limits. Its full output is kept in
   [`eval/results_run1_before_fix.md`](eval/results_run1_before_fix.md).
 
-Full per-claim results, trap table and raw misses: [`eval/results.md`](eval/results.md).
+#### Same benchmark, smaller judge (`gpt-oss-20b`)
+
+Weaker models are where a gate should matter most, so the same 40 claims were run with `openai/gpt-oss-20b` as the
+judge (same cached search results, no model fallback, nothing tuned afterwards).
+
+| Mode | Made-up evidence on screen | Accuracy (answered) | Abstention | Overall accuracy | Answered |
+|---|---|---|---|---|---|
+| A. Baseline | **14.7%** (5 of 34) | 100% | 15.0% | 97.5% | 34/40 |
+| B. + Existence check | **0%** | 100% | 15.0% | 97.5% | 34/40 |
+| C. VerbatimAI, full gate | **0%** | 100% | 22.5% | 90.0% | 31/40 |
+
+- The smaller model put a quote that isn't in its source on screen **one answer in seven**. The existence check
+  replaced every one with the source's real sentence or rejected it, and lost no accuracy.
+- The full gate's relevance checks cost 3 correct answers here. Two were cautious calls on quotes that don't
+  settle the claim directly (a population table with no year; "after a failed attempt in 2019, India landed…").
+  One is a real gap: the quote gave light speed in metres per second and the claim in kilometres per second, and
+  the number check does not convert units (see failures below). We did not change the rules after seeing this.
+
+Full per-claim results: [`eval/results.md`](eval/results.md) (120b) and
+[`eval/results_gpt-oss-20b.md`](eval/results_gpt-oss-20b.md) (20b). Reproduce with
+`PYTHONPATH=api python -m eval.run --model openai/gpt-oss-20b`.
 
 ### Where VerbatimAI fails
 
@@ -136,7 +159,11 @@ Full per-claim results, trap table and raw misses: [`eval/results.md`](eval/resu
 4. **Spec rule failure, found and fixed:** "CONTRADICTED + numbers match → UNVERIFIABLE" discarded 3 correct
    denials in run 1 (see above).
 5. **Rate limits are the real operational failure:** on free tiers, 10 of 40 claims failed in run 1 and were
-   reported as errors, never as guessed verdicts. *Fix:* a fallback LLM provider (for example NVIDIA NIM).
+   reported as errors, never as guessed verdicts. The client now falls back across models when a daily quota
+   runs out. *Further fix:* a second provider (for example NVIDIA NIM).
+6. **No unit conversion in the number check (20b run).** "299,792 kilometres per second" against a quote saying
+   "299,792,458 m/s" reads as a mismatch, so a correct SUPPORTED became UNVERIFIABLE. Safe, but wrong. *Fix:*
+   normalise SI prefixes (km/m, kg/g) before comparing.
 
 **Honesty notes.** Numbers are reported exactly as the run produced them. Gate thresholds (95 fuzzy, 25-char
 minimum quote, 1% number tolerance) were fixed in Phase 1, *before* the benchmark claims were written, and were
@@ -170,7 +197,8 @@ Check one claim from the terminal: `cd api && python -m app.cli "India's GDP gre
 **Tests and eval:**
 
 ```bash
-make test     # 155 pytest tests; all external APIs are faked
+make test     # 157 pytest tests; all external APIs are faked
+ruff check api eval && npx pyright   # lint and type check, as CI runs them
 make eval     # PYTHONPATH=api python -m eval.run  (add --fresh to re-query the APIs)
 ```
 

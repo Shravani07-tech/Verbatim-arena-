@@ -14,7 +14,11 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: api/requirements.txt
-      - run: pip install -r api/requirements.txt
+      - run: pip install -r api/requirements.txt ruff
+      - name: Lint (ruff)
+        run: ruff check api eval
+      - name: Type check (pyright, settings in pyrightconfig.json)
+        run: npx -y pyright@1 --pythonpath "$(which python)"
       - run: make test
 
   web-build:
@@ -32,9 +36,24 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-  docker-build:
+  docker-smoke:
+    # proves "fresh clone + one command" works: build, start both services, call them
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
       - run: docker compose build
+      - name: Start the stack and wait for the API healthcheck
+        run: docker compose up -d --wait --wait-timeout 120
+      - name: API answers /health
+        run: curl -fsS http://localhost:8000/health | tee /dev/stderr | grep -q '"status":"ok"'
+      - name: Web app serves the home page
+        run: |
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/ -o home.html && break; sleep 2; done
+          grep -q "Every verdict comes with the sentence that proves it" home.html
+      - name: API refuses work without keys instead of guessing
+        run: test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/arena -H 'content-type: application/json' -d '{"topic":"Tea is healthier than coffee","rounds":1}')" = "503"
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v

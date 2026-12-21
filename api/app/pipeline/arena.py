@@ -55,6 +55,6 @@ async def run_arena(deps: Deps, session_id: str, topic: str, rounds: int) -> Non
                 transcript.append(f"{side}: {turn.text.strip()}")
                 idx += 1
         await r.finish()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         log.exception("arena %s failed", session_id)
         await r.fail(exc)

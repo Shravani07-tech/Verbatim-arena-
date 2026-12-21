@@ -19,10 +19,10 @@ PASSAGES_PER_SOURCE = 3
 _MD_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _MD_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _URL = re.compile(r"https?://\S+")
-_MD_MARKS = re.compile(r"(\*\*|__|~~|`|^#{1,6}\s*|^\s*[>*+-]\s+|\|)", re.M)
+_MD_MARKS = re.compile(r"(\*\*|__|~~|`|^#{1,6}\s*|^\s*[>*+-]\s+|\|)", re.MULTILINE)
 _SENT_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
 _WORD = re.compile(r"[a-z0-9]+")
-_STOP = frozenset("the a an of in on at to for by and or is are was were be it that this with as from".split())
+_STOP = frozenset(["the", "a", "an", "of", "in", "on", "at", "to", "for", "by", "and", "or", "is", "are", "was", "were", "be", "it", "that", "this", "with", "as", "from"])
 
 
 def clean_text(text: str) -> str:

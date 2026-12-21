@@ -3,9 +3,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from pydantic import BaseModel
-
 from app.clients.base import SearchResult, TranscriptPiece
+from pydantic import BaseModel
 
 
 class FakeLLM:

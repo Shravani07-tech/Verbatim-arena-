@@ -67,7 +67,7 @@ class SessionRunner:
                     db.save_verdict(claim_id, out.judgment, out.result, cached=False, latency_ms=out.latency_ms)
                     async with self.cache_lock:
                         db.cache_put(cache_key(text), claim_id)
-            except Exception as exc:  # noqa: BLE001 - any failure becomes an honest ERROR
+            except Exception as exc:
                 log.exception("claim %s failed", claim_id)
                 db.set_claim_status(claim_id, "error", _err(exc))
             await self.emit_claim(claim_id, "verdict")
@@ -79,7 +79,7 @@ class SessionRunner:
         await bus.emit(self.sid, "segment", seg)
         try:
             claims = await extract_claims(s.text, context, self.d.llm, speaker=s.speaker)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             log.exception("extraction failed for segment %s", seg["id"])
             await bus.emit(self.sid, "segment_error", {"segment_id": seg["id"], "error": _err(exc)})
             claims = []
@@ -115,7 +115,7 @@ async def run_transcript(deps: Deps, session_id: str, text: str) -> None:
     try:
         await r.process_segments(split_transcript(text))
         await r.finish()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         log.exception("session %s failed", session_id)
         await r.fail(exc)
 
@@ -132,6 +132,6 @@ async def run_audio(deps: Deps, session_id: str, filename: str, data: bytes) -> 
         await deps.bus.emit(session_id, "status", {"status": "running"})
         await r.process_segments(group_pieces(pieces))
         await r.finish()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         log.exception("session %s failed", session_id)
         await r.fail(exc)
