@@ -99,7 +99,7 @@ export function LiveSession({ id }: { id: string }) {
       )}
 
       <div className="grid lg:grid-cols-[1.1fr_1fr] gap-5 items-start">
-        <section className="rounded-xl border border-line bg-panel/80">
+        <section className="min-w-0 rounded-xl border border-line bg-panel/80">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <h2 className="font-mono text-xs tracking-[0.18em] text-muted">TRANSCRIPT &amp; CLAIMS</h2>
             <span className="font-mono text-[11px] text-muted">{segments.length} segments · {claims.length} claims</span>
@@ -150,7 +150,7 @@ export function LiveSession({ id }: { id: string }) {
           </div>
         </section>
 
-        <aside className="rounded-xl border border-line bg-panel/80 lg:sticky lg:top-20 min-h-[320px]">
+        <aside className="min-w-0 break-words rounded-xl border border-line bg-panel/80 lg:sticky lg:top-20 min-h-[320px]">
           <div className="border-b border-line px-4 py-2.5">
             <h2 className="font-mono text-xs tracking-[0.18em] text-muted">CHECKED EVIDENCE</h2>
           </div>

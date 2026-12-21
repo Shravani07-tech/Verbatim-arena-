@@ -16,6 +16,17 @@ class ExternalAPIError(RuntimeError):
     """An external service failed after retries. The claim becomes ERROR, never a fake verdict."""
 
 
+class RateLimitedError(ExternalAPIError):
+    """HTTP 429 with a long reset (e.g. a daily quota): waiting won't help, try another model."""
+
+
+def _retry_after(resp: httpx.Response) -> float:
+    try:
+        return float(resp.headers.get("retry-after", "0"))
+    except ValueError:
+        return 0.0
+
+
 def _wait_seconds(resp: httpx.Response | None, attempt: int) -> float:
     if resp is not None:
         header = resp.headers.get("retry-after")
@@ -39,6 +50,8 @@ async def request_with_retry(
             if resp.status_code not in RETRYABLE:
                 raise ExternalAPIError(f"{service} returned HTTP {resp.status_code}: {resp.text[:300]}")
             reason = f"HTTP {resp.status_code}"
+            if resp.status_code == 429 and _retry_after(resp) > MAX_WAIT_S:
+                raise RateLimitedError(f"{service} quota exhausted (HTTP 429, resets in {_retry_after(resp):.0f}s)")
         except httpx.TransportError as exc:
             reason = type(exc).__name__
         if attempt == retries:

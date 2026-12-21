@@ -30,7 +30,7 @@ def build_deps() -> Deps:
     from app.clients.tavily_client import TavilyClient
 
     s = get_settings()
-    groq = GroqClient(s.groq_api_key, s.llm_model, s.stt_model)
+    groq = GroqClient(s.groq_api_key, s.llm_model, s.stt_model, fallback_models=s.fallback_models)
     return Deps(db=Database(s.database_path), bus=EventBus(), llm=groq, search=TavilyClient(s.tavily_api_key),
                 speech=groq)
 

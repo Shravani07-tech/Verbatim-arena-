@@ -1,3 +1,4 @@
+import json
 import asyncio
 
 import httpx
@@ -105,3 +106,22 @@ def test_invalid_json_retried_once_then_error():
     with pytest.raises(LLMOutputError):
         asyncio.run(go())
     assert calls["n"] == 2
+
+
+def test_quota_429_falls_back_to_next_model_and_remembers():
+    seen = []
+
+    def handler(req):
+        model = json.loads(req.content)["model"]
+        seen.append(model)
+        if model == "big":
+            return httpx.Response(429, headers={"retry-after": "3600"}, json={"error": "daily quota"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"claims": []}'}}]})
+
+    async def go():
+        c = GroqClient("k", "big", "w", http=_client(handler), fallback_models=["small"])
+        await c.chat_json("s", "u", ExtractedClaims)
+        await c.chat_json("s", "u", ExtractedClaims)
+
+    asyncio.run(go())
+    assert seen == ["big", "small", "small"]

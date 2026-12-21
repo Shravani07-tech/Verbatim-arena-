@@ -65,3 +65,21 @@ def test_empty_audio_fails_honestly(fake_deps):
     asyncio.run(run_audio(d, sid, "clip.mp3", b"x"))
     assert d.db.get_session_row(sid)["status"] == "error"
     assert types(d.bus, sid)[-1] == "error"
+
+
+def test_failed_session_never_leaves_claims_checking(fake_deps):
+    from app.pipeline.run import SessionRunner
+    from app.pipeline.ingest import Seg
+
+    d = fake_deps
+    sid = d.db.create_session("t")
+
+    async def go():
+        r = SessionRunner(d, sid)
+        await r.process_segment(0, Seg("Mars has two moons, everyone knows."), [])
+        await r.fail(RuntimeError("debater crashed"))
+
+    asyncio.run(go())
+    view = d.db.session_view(sid)
+    assert view["status"] == "error"
+    assert all(c["status"] != "checking" for c in view["claims"])

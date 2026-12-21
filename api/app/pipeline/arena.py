@@ -19,10 +19,10 @@ SCORES = {"SUPPORTED": 2, "UNVERIFIABLE": -1, "CONTRADICTED": -3}
 SIDES = {"PRO": "FOR", "CON": "AGAINST"}
 
 SYSTEM = """You are a debater in a live, fact-checked debate.
-Argue your assigned side in 3-4 sentences. Use specific facts: numbers, years, named organisations or studies.
+Argue your assigned side in 2-3 sentences with at most 3 factual claims. Use specific facts: numbers, years, named organisations or studies.
 Respond to your opponent's last point if there is one. Every factual sentence you say will be checked against
 web sources: checked facts score points, contradicted or unverifiable ones lose points.
-Reply with JSON only: {"text": "your 3-4 sentences"}"""
+Reply with JSON only: {"text": "your 2-3 sentences"}"""
 
 
 class Turn(BaseModel):

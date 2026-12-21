@@ -102,8 +102,9 @@ class SessionRunner:
         await self.d.bus.emit(self.sid, "done", {"session_id": self.sid})
 
     async def fail(self, exc: BaseException) -> None:
-        for t in self.tasks:
-            t.cancel()
+        # let checks already started finish (each ends as a verdict or an honest ERROR); never leave them "checking"
+        if self.tasks:
+            await asyncio.gather(*self.tasks, return_exceptions=True)
         self.d.db.set_session(self.sid, status="error", error=_err(exc))
         await self.d.bus.emit(self.sid, "error", {"error": _err(exc)})
 

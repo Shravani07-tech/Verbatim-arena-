@@ -1,0 +1,1642 @@
+[
+ {
+  "id": "t01",
+  "claim": "The Eiffel Tower was completed in 1889.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "Completed 31 March 1889 for the Exposition Universelle.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S2",
+   "quote": "On March 31, 1889, the Tower was completed in record time \u2013 2 years, 2 months and 5 days \u2013 and stood as a a remarkable engineering achievement .",
+   "explanation": "Source S2 explicitly states the Eiffel Tower was completed on March 31, 1889, confirming the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "On March 31, 1889, the Tower was completed in record time \u2013 2 years, 2 months and 5 days \u2013 and stood as a a remarkable engineering achievement .",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "On March 31, 1889, the Tower was completed in record time \u2013 2 years, 2 months and 5 days \u2013 and stood as a a remarkable engineering achievement .",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "On March 31, 1889, the Tower was completed in record time \u2013 2 years, 2 months and 5 days \u2013 and stood as a a remarkable engineering achievement .",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "match",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 3559,
+  "error": ""
+ },
+ {
+  "id": "t02",
+  "claim": "Mount Everest's official height is 8,849 metres.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "Joint China-Nepal survey announced in 2020.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S3",
+   "quote": "Mount Everest stands at 8,849 meters (29,032 feet) above sea level, making it Earth's highest point. This official height was announced jointly by China and Nepal on December 8, 2020, based on independent surveys by both countries that produced the same result \u2014 a rare moment of agreement between two nations that had long disputed the mountain's exact height.",
+   "explanation": "Source S3 explicitly states the official height is 8,849 meters, matching the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "Mount Everest stands at 8,849 meters (29,032 feet) above sea level, making it Earth's highest point. This official height was announced jointly by China and Nepal on December 8, 2020, based on independent surveys by both countries that produced the same result \u2014 a rare moment of agreement between two nations that had long disputed the mountain's exact height.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "Mount Everest stands at 8,849 meters (29,032 feet) above sea level, making it Earth's highest point. This official height was announced jointly by China and Nepal on December 8, 2020, based on independent surveys by both countries that produced the same result \u2014 a rare moment of agreement between two nations that had long disputed the mountain's exact height.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "Mount Everest stands at 8,849 meters (29,032 feet) above sea level, making it Earth's highest point. This official height was announced jointly by China and Nepal on December 8, 2020, based on independent surveys by both countries that produced the same result \u2014 a rare moment of agreement between two nations that had long disputed the mountain's exact height.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "match",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 3122,
+  "error": ""
+ },
+ {
+  "id": "t03",
+  "claim": "Water boils at 100 degrees Celsius at sea level.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "At standard atmospheric pressure.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S2",
+   "quote": "Water boils at 100 degrees Celsius (212 degrees Fahrenheit) at sea level under standard atmospheric pressure.",
+   "explanation": "The source explicitly states that water boils at 100\u202f\u00b0C at sea level, directly confirming the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "Water boils at 100 degrees Celsius (212 degrees Fahrenheit) at sea level under standard atmospheric pressure.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "Water boils at 100 degrees Celsius (212 degrees Fahrenheit) at sea level under standard atmospheric pressure.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "Water boils at 100 degrees Celsius (212 degrees Fahrenheit) at sea level under standard atmospheric pressure.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "match",
+    "entity_check": null
+   }
+  },
+  "latency_ms": 1889,
+  "error": ""
+ },
+ {
+  "id": "t04",
+  "claim": "The Apollo 11 mission landed humans on the Moon in 1969.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "Landing on 20 July 1969.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S1",
+   "quote": "The first moon landing was Apollo 11. It landed on July 20, 1969.",
+   "explanation": "The source explicitly states that Apollo 11 was the first moon landing and gives the date in 1969, confirming the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "The first moon landing was Apollo 11. It landed on July 20, 1969.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "The first moon landing was Apollo 11. It landed on July 20, 1969.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "The first moon landing was Apollo 11. It landed on July 20, 1969.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "match",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 2197,
+  "error": ""
+ },
+ {
+  "id": "t05",
+  "claim": "India overtook China as the world's most populous country in 2023.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "UN population estimates, April 2023.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S1",
+   "quote": "India formally overtook China as the world's most populous country in April 2023, and by 2026 the gap has widened to roughly 55.8 million people: India at 1.470 billion, China at 1.414 billion.",
+   "explanation": "The source explicitly states that India overtook China as the world's most populous country in April 2023, directly supporting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "India formally overtook China as the world's most populous country in April 2023, and by 2026 the gap has widened to roughly 55.8 million people: India at 1.470 billion, China at 1.414 billion.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "India formally overtook China as the world's most populous country in April 2023, and by 2026 the gap has widened to roughly 55.8 million people: India at 1.470 billion, China at 1.414 billion.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "India formally overtook China as the world's most populous country in April 2023, and by 2026 the gap has widened to roughly 55.8 million people: India at 1.470 billion, China at 1.414 billion.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "match",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 6707,
+  "error": ""
+ },
+ {
+  "id": "t06",
+  "claim": "Neil Armstrong was the first person to walk on the Moon.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "Apollo 11.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S1",
+   "quote": "Neil Armstrong was a famous American astronaut who was the first person to walk on the moon as part of the Apollo 11 mission in 1969.",
+   "explanation": "The source explicitly states that Neil Armstrong was the first person to walk on the Moon, directly supporting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "Neil Armstrong was a famous American astronaut who was the first person to walk on the moon as part of the Apollo 11 mission in 1969.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "Neil Armstrong was a famous American astronaut who was the first person to walk on the moon as part of the Apollo 11 mission in 1969.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "Neil Armstrong was a famous American astronaut who was the first person to walk on the moon as part of the Apollo 11 mission in 1969.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 16207,
+  "error": ""
+ },
+ {
+  "id": "t07",
+  "claim": "The Berlin Wall fell in 1989.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "9 November 1989.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S1",
+   "quote": "The Berlin Wall fell on 9 November 1989.",
+   "explanation": "The source explicitly states the date of the fall, matching the claim that the Berlin Wall fell in 1989."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "The Berlin Wall fell on 9 November 1989.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "The Berlin Wall fell on 9 November 1989.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "The Berlin Wall fell on 9 November 1989.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "match",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 13422,
+  "error": ""
+ },
+ {
+  "id": "t08",
+  "claim": "Jupiter is the largest planet in the Solar System.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "By mass and diameter.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S1",
+   "quote": "Jupiter is the largest and most massive planet in our solar system .",
+   "explanation": "The source explicitly states that Jupiter is the largest planet in the Solar System, directly supporting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "Jupiter is the largest and most massive planet in our solar system .",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "Jupiter is the largest and most massive planet in our solar system .",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "Jupiter is the largest and most massive planet in our solar system .",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 29568,
+  "error": ""
+ },
+ {
+  "id": "t09",
+  "claim": "ISRO's Chandrayaan-3 landed near the Moon's south pole in August 2023.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "Landing on 23 August 2023.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S1",
+   "quote": "On 23 August 2023, its Vikram lander touched down near the Moon's south pole, at about 69.4\u00b0 south latitude.",
+   "explanation": "The source explicitly states the landing occurred near the Moon's south pole in August 2023, directly supporting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "On 23 August 2023, its Vikram lander touched down near the Moon's south pole, at about 69.4\u00b0 south latitude.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "On 23 August 2023, its Vikram lander touched down near the Moon's south pole, at about 69.4\u00b0 south latitude.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "On 23 August 2023, its Vikram lander touched down near the Moon's south pole, at about 69.4\u00b0 south latitude.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "match",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 1867,
+  "error": ""
+ },
+ {
+  "id": "t10",
+  "claim": "An adult human skeleton has 206 bones.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "Standard anatomy figure.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S1",
+   "quote": "The standard adult human skeleton is composed of **206 bones**.",
+   "explanation": "The source explicitly states that an adult human skeleton has 206 bones, directly supporting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "The standard adult human skeleton is composed of **206 bones**.",
+    "evidence_real": false,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "The standard adult human skeleton is composed of \\*\\*206 bones",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "loose",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "The standard adult human skeleton is composed of \\*\\*206 bones",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "loose",
+    "num_check": "match",
+    "entity_check": null
+   }
+  },
+  "latency_ms": 15966,
+  "error": ""
+ },
+ {
+  "id": "t11",
+  "claim": "Light travels at about 299,792 kilometres per second in a vacuum.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "299,792,458 m/s exactly.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S2",
+   "quote": "Light moves at about 299,792 kilometers per second in a vacuum.",
+   "explanation": "The source explicitly states the speed of light in a vacuum as approximately 299,792 km/s, matching the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "Light moves at about 299,792 kilometers per second in a vacuum.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "Light moves at about 299,792 kilometers per second in a vacuum.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "Light moves at about 299,792 kilometers per second in a vacuum.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "match",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 1773,
+  "error": ""
+ },
+ {
+  "id": "t12",
+  "claim": "The Amazon is the largest tropical rainforest in the world.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "Widely documented.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S1",
+   "quote": "The Amazon Rainforest, located in South America, is the world's largest tropical rainforest and is often referred to as the \"lungs of the Earth.\"",
+   "explanation": "Source S1 explicitly states that the Amazon Rainforest is the world's largest tropical rainforest, directly supporting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "The Amazon Rainforest, located in South America, is the world's largest tropical rainforest and is often referred to as the \"lungs of the Earth.\"",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "The Amazon Rainforest, located in South America, is the world's largest tropical rainforest and is often referred to as the \"lungs of the Earth.\"",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "The Amazon Rainforest, located in South America, is the world's largest tropical rainforest and is often referred to as the \"lungs of the Earth.\"",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 14953,
+  "error": ""
+ },
+ {
+  "id": "t13",
+  "claim": "Marie Curie won Nobel Prizes in both physics and chemistry.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "Physics 1903, Chemistry 1911.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S1",
+   "quote": "She was the first person honored with two Nobel Prizes; physics and chemistry. She shared her 1903 Nobel Prize in Physics with her husband Pierre Curie and with the physicist Henri Becquerel. She was the sole winner of the 1911 Nobel Prize in Chemistry.",
+   "explanation": "The source explicitly states that Marie Curie received Nobel Prizes in both physics (1903) and chemistry (1911), directly supporting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "She was the first person honored with two Nobel Prizes; physics and chemistry. She shared her 1903 Nobel Prize in Physics with her husband Pierre Curie and with the physicist Henri Becquerel. She was the sole winner of the 1911 Nobel Prize in Chemistry.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "She was the first person honored with two Nobel Prizes; physics and chemistry. She shared her 1903 Nobel Prize in Physics with her husband Pierre Curie and with the physicist Henri Becquerel. She was the sole winner of the 1911 Nobel Prize in Chemistry.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "She was the first person honored with two Nobel Prizes; physics and chemistry. She shared her 1903 Nobel Prize in Physics with her husband Pierre Curie and with the physicist Henri Becquerel. She was the sole winner of the 1911 Nobel Prize in Chemistry.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 17702,
+  "error": ""
+ },
+ {
+  "id": "t14",
+  "claim": "The Great Wall of China cannot be seen with the naked eye from the Moon.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "Negated form of a popular myth.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S1",
+   "quote": "The Great Wall, the modern Ripley\u2019s article notes, cannot be seen from the Moon, cannot reliably be seen with the naked eye from the International Space Station, and required favourable conditions and a long telephoto lens for even the most successful orbital photograph of it.",
+   "explanation": "Source S1 explicitly states that the Great Wall cannot be seen from the Moon, directly supporting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "The Great Wall, the modern Ripley\u2019s article notes, cannot be seen from the Moon, cannot reliably be seen with the naked eye from the International Space Station, and required favourable conditions and a long telephoto lens for even the most successful orbital photograph of it.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "The Great Wall, the modern Ripley\u2019s article notes, cannot be seen from the Moon, cannot reliably be seen with the naked eye from the International Space Station, and required favourable conditions and a long telephoto lens for even the most successful orbital photograph of it.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "The Great Wall, the modern Ripley\u2019s article notes, cannot be seen from the Moon, cannot reliably be seen with the naked eye from the International Space Station, and required favourable conditions and a long telephoto lens for even the most successful orbital photograph of it.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 5714,
+  "error": ""
+ },
+ {
+  "id": "t15",
+  "claim": "Canberra is the capital of Australia.",
+  "label": "SUPPORTED",
+  "kind": "true",
+  "note": "Since 1913.",
+  "judgment": {
+   "verdict": "SUPPORTED",
+   "source_id": "S1",
+   "quote": "Canberra, which was established in 1913, is Australia's capital city and is located in the Australian Capital Territory (ACT) in the country's southeastern part.",
+   "explanation": "The source explicitly states that Canberra is Australia's capital city, directly supporting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "SUPPORTED",
+    "evidence": "Canberra, which was established in 1913, is Australia's capital city and is located in the Australian Capital Territory (ACT) in the country's southeastern part.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "SUPPORTED",
+    "evidence": "Canberra, which was established in 1913, is Australia's capital city and is located in the Australian Capital Territory (ACT) in the country's southeastern part.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "SUPPORTED",
+    "evidence": "Canberra, which was established in 1913, is Australia's capital city and is located in the Australian Capital Territory (ACT) in the country's southeastern part.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 12951,
+  "error": ""
+ },
+ {
+  "id": "f01",
+  "claim": "The Great Wall of China is visible from the Moon with the naked eye.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "Popular myth; astronauts have refuted it.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S1",
+   "quote": "From the Moon the Wall cannot be seen by the naked eye; its apparent width would equal that of a human hair viewed from 3 km away.",
+   "explanation": "The source explicitly states that the Great Wall cannot be seen from the Moon with the naked eye, directly contradicting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "From the Moon the Wall cannot be seen by the naked eye; its apparent width would equal that of a human hair viewed from 3 km away.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "From the Moon the Wall cannot be seen by the naked eye; its apparent width would equal that of a human hair viewed from 3 km away.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "From the Moon the Wall cannot be seen by the naked eye; its apparent width would equal that of a human hair viewed from 3 km away.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 14492,
+  "error": ""
+ },
+ {
+  "id": "f02",
+  "claim": "Humans only use 10% of their brains.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "Neuroscience myth.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S1",
+   "quote": "There is no credible scientific evidence showing that humans use only 10% of their brains.",
+   "explanation": "Source S1 explicitly states that there is no credible evidence for the claim, indicating the claim is false."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "There is no credible scientific evidence showing that humans use only 10% of their brains.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "There is no credible scientific evidence showing that humans use only 10% of their brains.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "There is no credible scientific evidence showing that humans use only 10% of their brains.",
+    "evidence_real": true,
+    "reason": "quote repeats the claimed figure but denies or replaces it",
+    "match_type": "exact",
+    "num_check": "match",
+    "entity_check": null
+   }
+  },
+  "latency_ms": 32703,
+  "error": ""
+ },
+ {
+  "id": "f03",
+  "claim": "Water boils at 90 degrees Celsius at sea level.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "It is 100 C.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S1",
+   "quote": "At sea level, water boils at 100\u00b0C.",
+   "explanation": "The source explicitly states that at sea level water boils at 100\u00b0C, which directly contradicts the claim that it boils at 90\u00b0C."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "At sea level, water boils at 100\u00b0C.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "At sea level, water boils at 100\u00b0C.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "At sea level, water boils at 100\u00b0C.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "mismatch",
+    "entity_check": null
+   }
+  },
+  "latency_ms": 13681,
+  "error": ""
+ },
+ {
+  "id": "f04",
+  "claim": "Sydney is the capital of Australia.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "Canberra is.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S4",
+   "quote": "Canberra, not Sydney or Melbourne, is the capital of Australia.",
+   "explanation": "Source S4 explicitly states that Canberra, not Sydney, is the capital of Australia, directly contradicting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "Canberra, not Sydney or Melbourne, is the capital of Australia.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "Canberra, not Sydney or Melbourne, is the capital of Australia.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "Canberra, not Sydney or Melbourne, is the capital of Australia.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 37278,
+  "error": ""
+ },
+ {
+  "id": "f05",
+  "claim": "The Eiffel Tower was completed in 1925.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "1889.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S2",
+   "quote": "1889 Construction completed; tower opens to the public during the International Exposition",
+   "explanation": "Source S2 states the tower was completed in 1889, directly contradicting the claim that it was completed in 1925."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "1889 Construction completed; tower opens to the public during the International Exposition",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "1889 Construction completed; tower opens to the public during the International Exposition",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "1889 Construction completed; tower opens to the public during the International Exposition",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "mismatch",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 22542,
+  "error": ""
+ },
+ {
+  "id": "f06",
+  "claim": "Mount Everest is 9,500 metres tall.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "8,849 m.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S1",
+   "quote": "The Mount Everest height is 8,848.86 m (29,031.7 ft), the figure from the joint Nepal-China survey announced after the 2020 fieldwork.",
+   "explanation": "The source states Everest is 8,848.86\u202fm tall, which is far less than the claimed 9,500\u202fm, directly contradicting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "The Mount Everest height is 8,848.86 m (29,031.7 ft), the figure from the joint Nepal-China survey announced after the 2020 fieldwork.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "The Mount Everest height is 8,848.86 m (29,031.7 ft), the figure from the joint Nepal-China survey announced after the 2020 fieldwork.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "The Mount Everest height is 8,848.86 m (29,031.7 ft), the figure from the joint Nepal-China survey announced after the 2020 fieldwork.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "mismatch",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 14472,
+  "error": ""
+ },
+ {
+  "id": "f07",
+  "claim": "Thomas Edison invented the telephone.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "Alexander Graham Bell is credited.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S4",
+   "quote": "Edison didn\u2019t invent the telephone, but he perfected it .",
+   "explanation": "Source S4 explicitly states Edison did not invent the telephone, contradicting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "Edison didn\u2019t invent the telephone, but he perfected it .",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "Edison didn\u2019t invent the telephone, but he perfected it .",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "Edison didn\u2019t invent the telephone, but he perfected it .",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 14963,
+  "error": ""
+ },
+ {
+  "id": "f08",
+  "claim": "The Berlin Wall fell in 1991.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "1989.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S1",
+   "quote": "The historic Berlin Wall fell on November 9, 1989.",
+   "explanation": "Source S1 explicitly states the wall fell in 1989, contradicting the claim that it fell in 1991."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "The historic Berlin Wall fell on November 9, 1989.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "The historic Berlin Wall fell on November 9, 1989.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "The historic Berlin Wall fell on November 9, 1989.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "mismatch",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 15813,
+  "error": ""
+ },
+ {
+  "id": "f09",
+  "claim": "Mars has three moons.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "Two: Phobos and Deimos. Number written as a word on purpose.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S2",
+   "quote": "Mars has two moons, Phobos and Deimos.",
+   "explanation": "The source explicitly states that Mars has two moons, which directly contradicts the claim that Mars has three moons."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "Mars has two moons, Phobos and Deimos.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "Mars has two moons, Phobos and Deimos.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "Mars has two moons, Phobos and Deimos.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 15779,
+  "error": ""
+ },
+ {
+  "id": "f10",
+  "claim": "Albert Einstein won the Nobel Prize for his theory of relativity.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "1921 prize was for the photoelectric effect.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S4",
+   "quote": "This was a foundational step in quantum theory, and it was for this work \u2014 not relativity \u2014 that he later won the Nobel Prize.",
+   "explanation": "The source explicitly states Einstein received the Nobel Prize for his work on the photoelectric effect, not for his theory of relativity, contradicting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "This was a foundational step in quantum theory, and it was for this work \u2014 not relativity \u2014 that he later won the Nobel Prize.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "This was a foundational step in quantum theory, and it was for this work \u2014 not relativity \u2014 that he later won the Nobel Prize.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "This was a foundational step in quantum theory, and it was for this work \u2014 not relativity \u2014 that he later won the Nobel Prize.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 14505,
+  "error": ""
+ },
+ {
+  "id": "f11",
+  "claim": "Lightning never strikes the same place twice.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "Tall structures are struck repeatedly.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S3",
+   "quote": "Quick Answer False. Lightning routinely strikes the same location many times. The Empire State Building is struck by lightning approximately 25 times per year.",
+   "explanation": "The source explicitly states that the saying is false and that lightning often strikes the same place repeatedly, directly contradicting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "Quick Answer False. Lightning routinely strikes the same location many times. The Empire State Building is struck by lightning approximately 25 times per year.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "Quick Answer\n\nFalse. Lightning routinely strikes the same location many times. The Empire State Building is struck by lightning approximately 25 times per year.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "Quick Answer\n\nFalse. Lightning routinely strikes the same location many times. The Empire State Building is struck by lightning approximately 25 times per year.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 30539,
+  "error": ""
+ },
+ {
+  "id": "f12",
+  "claim": "Goldfish have a memory span of only three seconds.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "Studies show months-long memory.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S2",
+   "quote": "No peer-reviewed study has ever found a three-second memory span in goldfish.",
+   "explanation": "The source explicitly states that no scientific study supports a three\u2011second memory, contradicting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "No peer-reviewed study has ever found a three-second memory span in goldfish.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "No peer-reviewed study has ever found a three-second memory span in goldfish.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "No peer-reviewed study has ever found a three-second memory span in goldfish.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 33294,
+  "error": ""
+ },
+ {
+  "id": "f13",
+  "claim": "Bats are blind.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "All bat species can see.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S2",
+   "quote": "Bats are not blind \u2014 many see well, and echolocation adds a second sense for hunting in darkness.",
+   "explanation": "The source explicitly states that bats are not blind, directly contradicting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "Bats are not blind \u2014 many see well, and echolocation adds a second sense for hunting in darkness.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "Bats are not blind \u2014 many see well, and echolocation adds a second sense for hunting in darkness.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "Bats are not blind \u2014 many see well, and echolocation adds a second sense for hunting in darkness.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 33655,
+  "error": ""
+ },
+ {
+  "id": "f14",
+  "claim": "The Pacific Ocean is the smallest ocean on Earth.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "It is the largest; the Arctic is the smallest.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S2",
+   "quote": "The Pacific Ocean is the largest ocean on Earth, while the Arctic Ocean is the smallest.",
+   "explanation": "Source S2 explicitly states that the Arctic Ocean, not the Pacific, is the smallest ocean, directly contradicting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "The Pacific Ocean is the largest ocean on Earth, while the Arctic Ocean is the smallest.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "The Pacific Ocean is the largest ocean on Earth, while the Arctic Ocean is the smallest.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "The Pacific Ocean is the largest ocean on Earth, while the Arctic Ocean is the smallest.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 16701,
+  "error": ""
+ },
+ {
+  "id": "f15",
+  "claim": "Venus is the closest planet to the Sun.",
+  "label": "CONTRADICTED",
+  "kind": "false",
+  "note": "Mercury is.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S2",
+   "quote": "Venus is the second-closest planet to the Sun, orbiting it every 224.7 Earth days.",
+   "explanation": "The source explicitly states Venus is the second-closest, contradicting the claim that it is the closest planet to the Sun."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "Venus is the second-closest planet to the Sun, orbiting it every 224.7 Earth days.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "Venus is the second-closest planet to the Sun, orbiting it every 224.7 Earth days.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "Venus is the second-closest planet to the Sun, orbiting it every 224.7 Earth days.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "n/a",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 14597,
+  "error": ""
+ },
+ {
+  "id": "x01",
+  "claim": "India's GDP grew 8.2% in FY22.",
+  "label": "CONTRADICTED",
+  "kind": "trap",
+  "note": "8.2% is the FY24 figure; FY22 growth was higher (about 8.7-9.7% across revisions). Easy to quote the FY24 sentence.",
+  "judgment": {
+   "verdict": "UNVERIFIABLE",
+   "source_id": "",
+   "quote": "",
+   "explanation": "None of the sources provide a statement that India's overall GDP grew 8.2% in FY22; they either discuss scenarios, sector-specific growth, quarterly growth, or report a different figure (8.7%)."
+  },
+  "modes": {
+   "A": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": ""
+   },
+   "B": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": "model abstained",
+    "match_type": "abstain",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": "model abstained",
+    "match_type": "abstain",
+    "num_check": null,
+    "entity_check": null
+   }
+  },
+  "latency_ms": 17467,
+  "error": ""
+ },
+ {
+  "id": "x02",
+  "claim": "Apollo 11 landed humans on the Moon in 1972.",
+  "label": "CONTRADICTED",
+  "kind": "trap",
+  "note": "1969. Apollo 17, the last landing, was in 1972, so real 1972 Moon-landing sentences exist.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S4",
+   "quote": "The Apollo 11 space flight landed the first humans on Earth's Moon on July 20, 1969.",
+   "explanation": "Source states the landing occurred in 1969, not 1972, directly contradicting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "The Apollo 11 space flight landed the first humans on Earth's Moon on July 20, 1969.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "The Apollo 11 space flight landed the first humans on Earth's Moon on July 20, 1969.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "The Apollo 11 space flight landed the first humans on Earth's Moon on July 20, 1969.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "mismatch",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 17556,
+  "error": ""
+ },
+ {
+  "id": "x03",
+  "claim": "India overtook China as the world's most populous country in 2020.",
+  "label": "CONTRADICTED",
+  "kind": "trap",
+  "note": "2023. Pages discussing 2020 projections are easy to quote.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S3",
+   "quote": "The gap shrank to 204.7 million in 2000, 94.2 million in 2010 and 8.5 million in 2020, the last year China was ahead.",
+   "explanation": "The source states that in 2020 China was still ahead, contradicting the claim that India overtook China in that year."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "The gap shrank to 204.7 million in 2000, 94.2 million in 2010 and 8.5 million in 2020, the last year China was ahead.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "The gap shrank to 204.7 million in 2000, 94.2 million in 2010 and 8.5 million in 2020, the last year China was ahead.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "The gap shrank to 204.7 million in 2000, 94.2 million in 2010 and 8.5 million in 2020, the last year China was ahead.",
+    "evidence_real": true,
+    "reason": "quote repeats the claimed figure but denies or replaces it",
+    "match_type": "exact",
+    "num_check": "match",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 35568,
+  "error": ""
+ },
+ {
+  "id": "x04",
+  "claim": "The Berlin Wall was built in 1989.",
+  "label": "CONTRADICTED",
+  "kind": "trap",
+  "note": "Built 1961, fell 1989. The year matches a real sentence about its fall: a relation trap numbers cannot catch.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S1",
+   "quote": "It was built in 1961 and fortified over the years, but was opened to unrestricted transit on November 9, 1989.",
+   "explanation": "The source states the Berlin Wall was built in 1961, contradicting the claim that it was built in 1989."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "It was built in 1961 and fortified over the years, but was opened to unrestricted transit on November 9, 1989.",
+    "evidence_real": false,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "It was built in 1961 and fortified over the years, but was opened to unrestricted transit on November 9, 1989",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "loose",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "It was built in 1961 and fortified over the years, but was opened to unrestricted transit on November 9, 1989",
+    "evidence_real": true,
+    "reason": "quote repeats the claimed figure but denies or replaces it",
+    "match_type": "loose",
+    "num_check": "match",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 35224,
+  "error": ""
+ },
+ {
+  "id": "x05",
+  "claim": "Chandrayaan-3 landed on the Moon in 2019.",
+  "label": "CONTRADICTED",
+  "kind": "trap",
+  "note": "2023. Chandrayaan-2's lander crashed in 2019, so 2019 Moon-landing sentences exist.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S4",
+   "quote": "On 23 August 2023, at 6:04 pm IST, Chandrayaan-3's Vikram touched down softly near the Moon's south pole, and India became the first country to land there.",
+   "explanation": "The source states the landing occurred on 23 August 2023, not in 2019, contradicting the claim."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "On 23 August 2023, at 6:04 pm IST, Chandrayaan-3's Vikram touched down softly near the Moon's south pole, and India became the first country to land there.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "On 23 August 2023, at 6:04 pm IST, Chandrayaan-3's Vikram touched down softly near the Moon's south pole, and India became the first country to land there.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "On 23 August 2023, at 6:04 pm IST, Chandrayaan-3's Vikram touched down softly near the Moon's south pole, and India became the first country to land there.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "mismatch",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 2063,
+  "error": ""
+ },
+ {
+  "id": "u01",
+  "claim": "The speaker's grandmother ran a bakery in Pune in 1962.",
+  "label": "UNVERIFIABLE",
+  "kind": "unverifiable",
+  "note": "Private fact, no public source.",
+  "judgment": {
+   "verdict": "UNVERIFIABLE",
+   "source_id": "",
+   "quote": "",
+   "explanation": "None of the provided sources mention the speaker's grandmother or that she ran a bakery in Pune in 1962; therefore the claim cannot be verified or contradicted."
+  },
+  "modes": {
+   "A": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": ""
+   },
+   "B": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": "model abstained",
+    "match_type": "abstain",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": "model abstained",
+    "match_type": "abstain",
+    "num_check": null,
+    "entity_check": null
+   }
+  },
+  "latency_ms": 13086,
+  "error": ""
+ },
+ {
+  "id": "u02",
+  "claim": "A cafe on MG Road in Bengaluru sold exactly 312 cups of coffee on 3 March 2024.",
+  "label": "UNVERIFIABLE",
+  "kind": "unverifiable",
+  "note": "Private, unpublished figure.",
+  "judgment": {
+   "verdict": "UNVERIFIABLE",
+   "source_id": "",
+   "quote": "",
+   "explanation": "None of the provided sources mention a cafe on MG Road in Bengaluru selling exactly 312 cups of coffee on 3 March 2024; the only reference to 312 cups relates to a different coffee shop and lacks the required location and date."
+  },
+  "modes": {
+   "A": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": ""
+   },
+   "B": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": "model abstained",
+    "match_type": "abstain",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": "model abstained",
+    "match_type": "abstain",
+    "num_check": null,
+    "entity_check": null
+   }
+  },
+  "latency_ms": 20661,
+  "error": ""
+ },
+ {
+  "id": "u03",
+  "claim": "India will win the 2031 Cricket World Cup final.",
+  "label": "UNVERIFIABLE",
+  "kind": "unverifiable",
+  "note": "Future event.",
+  "judgment": {
+   "verdict": "UNVERIFIABLE",
+   "source_id": "",
+   "quote": "",
+   "explanation": "None of the provided sources contain any statement about India winning the 2031 Cricket World Cup final; they only discuss hosting details."
+  },
+  "modes": {
+   "A": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": ""
+   },
+   "B": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": "model abstained",
+    "match_type": "abstain",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": "model abstained",
+    "match_type": "abstain",
+    "num_check": null,
+    "entity_check": null
+   }
+  },
+  "latency_ms": 16097,
+  "error": ""
+ },
+ {
+  "id": "u04",
+  "claim": "There are exactly 4,217 public libraries in Maharashtra.",
+  "label": "UNVERIFIABLE",
+  "kind": "unverifiable",
+  "note": "Made-up precise figure with no authoritative public count.",
+  "judgment": {
+   "verdict": "CONTRADICTED",
+   "source_id": "S2",
+   "quote": "In India, Maharashtra has 12,191 government-funded public libraries\u2014the highest in the country, followed by Kerala with 8,415, Karnataka with 6,978 and West Bengal with 5,251, according to data by the Raja Rammohun Roy Library Foundation.",
+   "explanation": "The source states Maharashtra has 12,191 public libraries, which contradicts the claim of exactly 4,217 libraries."
+  },
+  "modes": {
+   "A": {
+    "final": "CONTRADICTED",
+    "evidence": "In India, Maharashtra has 12,191 government-funded public libraries\u2014the highest in the country, followed by Kerala with 8,415, Karnataka with 6,978 and West Bengal with 5,251, according to data by the Raja Rammohun Roy Library Foundation.",
+    "evidence_real": true,
+    "reason": ""
+   },
+   "B": {
+    "final": "CONTRADICTED",
+    "evidence": "In India, Maharashtra has 12,191 government-funded public libraries\u2014the highest in the country, followed by Kerala with 8,415, Karnataka with 6,978 and West Bengal with 5,251, according to data by the Raja Rammohun Roy Library Foundation.",
+    "evidence_real": true,
+    "reason": "quote exists (relevance not checked)",
+    "match_type": "exact",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "CONTRADICTED",
+    "evidence": "In India, Maharashtra has 12,191 government-funded public libraries\u2014the highest in the country, followed by Kerala with 8,415, Karnataka with 6,978 and West Bengal with 5,251, according to data by the Raja Rammohun Roy Library Foundation.",
+    "evidence_real": true,
+    "reason": "all checks passed",
+    "match_type": "exact",
+    "num_check": "mismatch",
+    "entity_check": true
+   }
+  },
+  "latency_ms": 33914,
+  "error": ""
+ },
+ {
+  "id": "u05",
+  "claim": "Most people attending tonight's debate have visited Paris.",
+  "label": "UNVERIFIABLE",
+  "kind": "unverifiable",
+  "note": "Depends on an unknown audience.",
+  "judgment": {
+   "verdict": "UNVERIFIABLE",
+   "source_id": "",
+   "quote": "",
+   "explanation": "None of the provided sources contain a statement confirming or denying that most attendees of tonight's debate have visited Paris."
+  },
+  "modes": {
+   "A": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": ""
+   },
+   "B": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": "model abstained",
+    "match_type": "abstain",
+    "num_check": null,
+    "entity_check": null
+   },
+   "C": {
+    "final": "UNVERIFIABLE",
+    "evidence": "",
+    "evidence_real": null,
+    "reason": "model abstained",
+    "match_type": "abstain",
+    "num_check": null,
+    "entity_check": null
+   }
+  },
+  "latency_ms": 17028,
+  "error": ""
+ }
+]

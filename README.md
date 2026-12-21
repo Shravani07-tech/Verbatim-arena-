@@ -1,45 +1,252 @@
-# Verbatim Arena — the fact-checker that can't make things up
+# Verbatim Arena: the fact-checker that can't make things up
 
 [![CI](https://github.com/Shravani07-tech/Verbatim-arena-/actions/workflows/ci.yml/badge.svg)](https://github.com/Shravani07-tech/Verbatim-arena-/actions/workflows/ci.yml)
 
 > **Other AI fact-checkers can invent their evidence. VerbatimAI can't.**
 
-VerbatimAI fact-checks live conversations (lectures, debates, meetings, podcasts).
-An LLM may *propose* a verdict, but it must back it with a sentence copied from a
-retrieved source. Deterministic code, the **Verbatim Gate**, then checks that the
-sentence really exists in that source, that its numbers match the claim, and that it
-is about the claim's subject. If any check fails, the verdict is downgraded to
-`UNVERIFIABLE`. The gate can never upgrade a verdict.
+VerbatimAI fact-checks live conversations: lectures, debates, meetings, podcasts. An LLM may *propose* a
+verdict, but it must back it with a sentence copied from a retrieved web source. Deterministic code, the
+**Verbatim Gate**, then checks that the sentence really exists in that source, that its numbers match the
+claim, and that it is about the claim's subject. If any check fails, the verdict is downgraded to
+`UNVERIFIABLE`. The gate can never upgrade a verdict, and the evidence on screen is always the source's own
+text, located by code.
 
-**Discipline:** Code Olympics Winter Championship 2026 — **Endurance** track.
+> The VerbatimAI concept was prototyped in an earlier project. This repository is a ground-up rebuild with a
+> new architecture, written entirely during Code Olympics Winter 2026.
 
-> The VerbatimAI concept was prototyped in an earlier project. This repository is a
-> ground-up rebuild with a new architecture, written entirely during Code Olympics
-> Winter 2026.
+**Demo video:** _add link_ · **Live link:** _add link (free tiers sleep; Docker below is the reliable path)_ · Free deployment guide: [`docs/DEPLOY.md`](docs/DEPLOY.md)
 
-## Status
+---
 
-🚧 Under construction during the event. Sections below are filled in as each phase lands.
+## Discipline: Endurance
 
-## Components
+A complete system of five components that work together and start with one command:
 
-| # | Component | Tech |
-|---|-----------|------|
-| 1 | Web UI | Next.js + Tailwind |
-| 2 | API service | Python, FastAPI, uvicorn, SSE |
-| 3 | Pipeline | transcribe → extract → cache → retrieve → judge → **gate** |
-| 4 | Storage and cache | SQLite |
-| 5 | Eval harness | Python CLI, three-mode ablation |
+| # | Component | Tech | What it does |
+|---|-----------|------|--------------|
+| 1 | Web UI | Next.js 16, Tailwind 4, EventSource | Paste / upload / record input, live claim feed over SSE, evidence view with the quote highlighted inside its source, printable report |
+| 2 | API service | Python 3.12, FastAPI, uvicorn | Sessions, uploads, SSE stream with replay, starts the pipeline |
+| 3 | Pipeline | asyncio modules | Transcribe → extract claims → cache → retrieve → judge → **gate** |
+| 4 | Storage + cache | SQLite | Sessions, segments, claims, sources, verdicts with every check result; verified claims reused |
+| 5 | Eval harness | Python CLI | 40 labeled claims, three-mode ablation, `eval/results.md` |
+
+External services: Groq (Whisper `whisper-large-v3-turbo` for speech, `openai/gpt-oss-120b` for extraction and
+judging, JSON mode) and Tavily (web search with raw page text).
+
+## Architecture
+
+```
+┌──────────────────────────── WEB (Next.js) ────────────────────────────┐
+│ Paste | Upload audio | Record  ·  Live claim feed  ·  Evidence panel  │
+└──────────────┬─────────────────────────────────────▲──────────────────┘
+               │ REST (create session, upload)       │ SSE (replay via Last-Event-ID)
+               ▼                                     │
+┌──────────────────────────── API (FastAPI) ─────────┴──────────────────┐
+│  PIPELINE (one asyncio task per session, 3 claim checks in parallel)  │
+│  ① Ingest ─► ② Whisper ─► ③ Extract claims (LLM, JSON) ─► ④ Cache     │
+│  ⑤ Retrieve (Tavily raw text) ─► ⑥ Judge (LLM: verdict + exact quote) │
+│  ─► ⑦ VERBATIM GATE (plain code) ─► ⑧ Persist + emit event            │
+└──────────────┬────────────────────────────────────────────────────────┘
+               ▼
+   SQLite: sessions · segments · claims · sources · verdicts · cache
+   Eval harness: eval/claims.jsonl → baseline vs gated → eval/results.md
+```
+
+## The Verbatim Gate
+
+[`api/app/pipeline/gate.py`](api/app/pipeline/gate.py), plain deterministic code with no LLM calls.
+
+1. **Existence.** The quote must be in the cited source: an exact match after normalizing case, unicode
+   quotes/dashes and whitespace; then a punctuation-insensitive match; then a fuzzy match (≥ 95), allowed only if
+   the matched span has *exactly* the same digits and the same number of negation words. Matches must start and
+   end on word boundaries ("possible" never matches inside "impossible"). The UI shows the source's own text at
+   the located span, never the model's version.
+2. **Entity anchor.** At least one named thing from the claim (person, place, organization, acronym) must appear
+   in the evidence or the source title. Acronyms match case-sensitively ("US" ≠ "us").
+3. **Numbers.** Each number in the claim is checked on its own: percentages, years, fiscal years (FY24,
+   2023-24), money, million/billion, lakh/crore, with rounding tolerance at the claim's own precision.
+
+Decision table (fixed precedence: existence → entity → numbers):
+
+| Model verdict | Numbers | Subject | Final |
+|---|---|---|---|
+| SUPPORTED | match or n/a | pass | SUPPORTED |
+| SUPPORTED | mismatch | any | UNVERIFIABLE: numbers disagree |
+| SUPPORTED | absent | any | UNVERIFIABLE: figure not in quote |
+| CONTRADICTED | mismatch or n/a | pass | CONTRADICTED |
+| CONTRADICTED | match | pass | UNVERIFIABLE: quote agrees with the claim's numbers, **unless** the quote also states a different figure of the same kind or contains a negation (then CONTRADICTED, meaning LLM-judged) |
+| CONTRADICTED | absent | pass | CONTRADICTED (meaning LLM-judged) |
+| any | any | fail | UNVERIFIABLE: quote isn't about the claim's subject |
+
+### What the gate guarantees, and what it doesn't
+
+| Property | How it's enforced |
+|---|---|
+| Cited evidence exists in the source | **Guaranteed in code** (existence check; displayed text is cut from the source) |
+| Numbers in the claim match the evidence | Checked in code (number check) |
+| Evidence is about the claim's subject | Checked in code, approximately (entity anchor) |
+| Evidence actually supports or contradicts the claim's meaning | LLM-judged, measured by accuracy on the benchmark |
+| The source itself is trustworthy | Not checked. Known limitation; future work: a source reputation list |
+
+## Benchmark
+
+40 hand-labeled claims: 15 true, 15 false, 5 traps (right subject, wrong year or event), 5 unverifiable; 21
+contain numbers. One web search and one judge call per claim (`openai/gpt-oss-120b`), then scored three ways on
+the **same sources and the same judge output**. Run with `make eval`.
+
+| Mode | Made-up evidence on screen | Accuracy (answered) | Abstention | Overall accuracy | Answered |
+|---|---|---|---|---|---|
+| A. Baseline: judge output shown as-is | **5.7%** (2 of 35) | 97.1% | 12.5% | 95.0% | 35/40 |
+| B. + Existence check | **0%** | 97.1% | 12.5% | 95.0% | 35/40 |
+| C. VerbatimAI, full gate | **0%** | 97.1% | 12.5% | 95.0% | 35/40 |
+
+Median latency per claim: ~16 s on Groq's free tier (mostly rate-limit waits; about 2 s when not throttled). The
+gate itself takes milliseconds.
+
+**What this run shows, stated plainly:**
+
+- **The gate removed every quote that wasn't really in its source, at no cost in accuracy.** The baseline
+  displayed 2 quotes that are not in the cited page. In this run both were *near*-verbatim (the model added
+  markdown `**bold**` marks in one and changed punctuation in the other), not invented sentences. The gate located
+  the real sentence in both cases and showed the source's own text instead. An outright invented quote, stitched
+  from fragments with "…", did occur during live testing ("Humans only use 10% of their brains"), where the gate
+  rejected it and the UI shows the rejected quote struck through.
+- **The relevance checks did not change any verdict in the final run.** The judge model handled the trap claims
+  itself (it abstained on one and correctly contradicted the others). The number and entity checks are a safety
+  net for weaker models or harder transcripts; this benchmark does not show them improving accuracy.
+- **Run 1 (before the fix described in "Fixes to the original spec" #11)** scored the full gate at 86.7% overall
+  accuracy with 20% abstention versus the baseline's 96.7%: the spec's decision-table row discarded 3 correct
+  denials. That run also lost 10 claims to rate limits. Its full output is kept in
+  [`eval/results_run1_before_fix.md`](eval/results_run1_before_fix.md).
+
+Full per-claim results, trap table and raw misses: [`eval/results.md`](eval/results.md).
+
+### Where VerbatimAI fails
+
+1. **"India's GDP grew 8.2% in FY22" (trap): abstained instead of CONTRADICTED.** The sources gave FY22 growth
+   of 8.7%, but the judge would not commit. A safe failure (no wrong answer), but a missed contradiction. *Fix:*
+   let code compare the figures: when the claim's number mismatches a same-subject figure for the same year,
+   propose CONTRADICTED from code and let the judge confirm.
+2. **"There are exactly 4,217 public libraries in Maharashtra": labelled UNVERIFIABLE, system said CONTRADICTED**
+   citing a source that gives 12,191. Arguably our label was wrong: a published figure does contradict the claim.
+   We kept the label as written before the run rather than change it afterwards.
+3. **A relation trap the number check cannot catch.** "The Berlin Wall was built in 1989" only passes because
+   the quote also says 1961. A quote that mentioned 1989 alone (when it *fell*) would pass the number check, and
+   the verdict would rest on the LLM's reading. *Fix:* check the verb/event near the number (built vs fell).
+4. **Spec rule failure, found and fixed:** "CONTRADICTED + numbers match → UNVERIFIABLE" discarded 3 correct
+   denials in run 1 (see above).
+5. **Rate limits are the real operational failure:** on free tiers, 10 of 40 claims failed in run 1 and were
+   reported as errors, never as guessed verdicts. *Fix:* a fallback LLM provider (for example NVIDIA NIM).
+
+**Honesty notes.** Numbers are reported exactly as the run produced them. Gate thresholds (95 fuzzy, 25-char
+minimum quote, 1% number tolerance) were fixed in Phase 1, *before* the benchmark claims were written, and were
+not tuned on them. The benchmark is small (40 claims) and the claims were written by the team, so treat it as a
+sanity check of the mechanism, not a leaderboard number. Search results change over time; `eval/cache/`
+(git-ignored, it holds third-party page text) makes local reruns reproducible.
 
 ## Setup
 
+**One command (Docker):**
+
 ```bash
-cp .env.example .env   # add GROQ_API_KEY and TAVILY_API_KEY
-make up
+cp .env.example .env      # add GROQ_API_KEY and TAVILY_API_KEY
+make up                   # or: docker compose up --build
 ```
+
+Open http://localhost:3000. The API is on http://localhost:8000 (`/health` shows whether keys are configured,
+never the keys themselves). Without keys the app starts and shows a clear "add API keys" message; there is no
+demo or fake data anywhere.
+
+**Without Docker** (Python 3.12+, Node 20+):
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r api/requirements.txt   # Windows: .venv\Scripts\pip
+cd api && ../.venv/bin/python -m uvicorn app.main:app --port 8000       # terminal 1
+cd web && npm install && npm run dev                                     # terminal 2
+```
+
+Check one claim from the terminal: `cd api && python -m app.cli "India's GDP grew 8.2% in FY24"`.
+
+**Tests and eval:**
+
+```bash
+make test     # 155 pytest tests; all external APIs are faked
+make eval     # PYTHONPATH=api python -m eval.run  (add --fresh to re-query the APIs)
+```
+
+## Technical decisions
+
+- **Why a code gate?** An LLM that writes both the verdict and the evidence can invent both. Splitting them
+  turns "did the model hallucinate the citation?" into a string search, which is cheap and certain. The model
+  keeps the part only it can do: reading meaning.
+- **Why show the source's span instead of the model's quote?** Even a 95% fuzzy match could differ by a word.
+  Cutting the displayed evidence out of the source by offsets makes made-up evidence impossible on screen.
+- **Why abstain?** `UNVERIFIABLE` is an honest answer. The benchmark reports abstention and overall accuracy
+  next to answered accuracy, so the system can't win by abstaining on everything.
+- **Why a safer cache than the spec?** `token_set_ratio` scores "X is Y" vs "X is not Y" at 100 (subset match)
+  and "8.2%" vs "7.2%" around 96. A cache hit here also needs identical numbers and negations.
+- **Why SSE over WebSockets?** Traffic is one-way (server → browser), SSE reconnects automatically, and with a
+  per-session event log plus `Last-Event-ID` a late or reconnecting tab replays everything it missed.
+- **Why SQLite?** Zero setup, one file, transactional, enough for a single-node demo; the schema stores every
+  check result so the UI badges and the benchmark read the same data.
+- **Why passages for the judge?** The judge reads the top passages of each page (small prompt, fewer rate-limit
+  hits); the gate still checks the quote against the full page text.
+- **Model choice.** The spec named `llama-3.3-70b-versatile`; Groq has retired it, so the default is
+  `openai/gpt-oss-120b` (configurable with `GROQ_LLM_MODEL`).
+
+## Fixes to the original spec
+
+Found while analysing the build spec, before and during the build:
+
+1. "0% made-up evidence by construction" was false with a plain fuzzy match; fixed with digit/negation guards and
+   by displaying source text cut by offsets.
+2. Highlight offsets were computed on normalized text but drawn on raw text; fixed with an index map.
+3. Judge saw only the first 4k characters while the gate checked 20k; fixed with passage selection.
+4. The fuzzy cache could return the opposite verdict for a negated or re-numbered claim; fixed.
+5. Entity check ignored sentence-initial names ("India's GDP…"); fixed. Units like "Celsius" are not subjects.
+6. Number check was all-or-nothing; now per number, with FY and range parsing.
+7. Decision table had no precedence; now fixed and fully tested.
+8. A single `asyncio.Queue` per session lost events for late subscribers; replaced with a replayable log.
+9. The eval measured made-up evidence with the gate itself; it now uses an independent strict checker.
+10. Exact substring matches could start or end inside a word; now require word boundaries.
+11. **Found by the benchmark:** the spec's rule "CONTRADICTED + numbers match → UNVERIFIABLE" threw out correct
+    denials that repeat the claimed figure ("built in 1961 … fell in 1989", "no evidence we use only 10%"). It
+    caused 3 of the 4 misses in run 1. Such quotes now stay CONTRADICTED when they also state a different figure
+    or negate. This change was made *after* seeing benchmark results, so both runs are reported below.
+
+## Known limitations
+
+- Paywalled or JavaScript-only pages return little text, so the claim is often `UNVERIFIABLE`.
+- Speaker labels come from `Name:` prefixes in pasted text; audio has no diarization.
+- Groq's free tier allows about **100 requests per day per model** and 8,000 tokens per minute. The client falls
+  back across models (`gpt-oss-120b` → `gpt-oss-20b` → `qwen3.8-27b`, set with `GROQ_LLM_FALLBACKS`) when a daily
+  quota runs out, and waits on per-minute limits, but heavy use still slows down or ends in honest ERRORs.
+- The entity check is approximate (capitalization heuristics), and a quote can pass every code check yet still
+  not mean what the model says it means; that last step is LLM-judged and measured, not guaranteed.
+- Numbers written as words ("three moons") are not parsed.
+
+## Future scope
+
+Honesty leaderboard of LLMs via Arena · a claim firewall SDK that gates any agent's factual statements · browser
+overlay for YouTube/Meet · recomputing number claims from official datasets · speaker self-consistency checks.
 
 ## AI usage
 
-Coding assistance: Claude Code (Anthropic) helped write code and tests under the
-team's direction. Every module was reviewed by the team, who can explain it.
-Runtime AI: Groq (Whisper for transcription, an LLM for claim extraction and judging).
+- **Coding assistant:** Claude Code (Anthropic) analysed the build spec, proposed the fixes above, and wrote code
+  and tests phase by phase under the team's direction. The team reviewed every module and can explain it.
+- **Runtime AI:** Groq Whisper (speech-to-text) and an LLM on Groq (claim extraction, judging). Neither is
+  trusted for evidence: the gate checks every quote in plain code.
+- **Benchmark labels** were written and checked by the team.
+
+## Repository layout
+
+```
+api/app/main.py            FastAPI routes + SSE
+api/app/events.py          replayable per-session event log
+api/app/db.py              SQLite schema and queries
+api/app/pipeline/          ingest, extract, cache, retrieve, judge, gate, numbers, entity, run
+api/app/clients/           Groq and Tavily clients with bounded retries
+api/tests/                 pytest suite (fakes only, no network)
+eval/                      claims.jsonl, run.py, results.md
+web/                       Next.js app: /, /session/[id], /session/[id]/report
+```

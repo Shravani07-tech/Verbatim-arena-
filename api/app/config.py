@@ -17,6 +17,7 @@ class Settings:
     llm_model: str
     stt_model: str
     database_path: str
+    fallback_models: list[str]
 
     @property
     def keys_configured(self) -> bool:
@@ -30,4 +31,6 @@ def get_settings() -> Settings:
         llm_model=os.getenv("GROQ_LLM_MODEL", "openai/gpt-oss-120b"),
         stt_model=os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo"),
         database_path=os.getenv("DATABASE_PATH", "./data/verbatim.db"),
+        fallback_models=[m.strip() for m in os.getenv(
+            "GROQ_LLM_FALLBACKS", "openai/gpt-oss-20b,qwen/qwen3.8-27b").split(",") if m.strip()],
     )

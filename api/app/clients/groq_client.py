@@ -8,27 +8,46 @@ import httpx
 from pydantic import ValidationError
 
 from app.clients.base import LLMOutputError, T, TranscriptPiece
-from app.clients.http import request_with_retry
+from app.clients.http import RateLimitedError, request_with_retry
 
 log = logging.getLogger(__name__)
 BASE_URL = "https://api.groq.com/openai/v1"
 
 
 class GroqClient:
-    def __init__(self, api_key: str, llm_model: str, stt_model: str, http: httpx.AsyncClient | None = None) -> None:
+    def __init__(self, api_key: str, llm_model: str, stt_model: str, http: httpx.AsyncClient | None = None,
+                 fallback_models: list[str] | None = None) -> None:
         self._headers = {"Authorization": f"Bearer {api_key}"}
         self.llm_model = llm_model
         self.stt_model = stt_model
+        # free tiers cap each model at ~100 requests/day: on a quota 429, move to the next model
+        self.models = [llm_model, *[m for m in (fallback_models or []) if m != llm_model]]
+        self._exhausted: set[str] = set()
         self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0))
 
-    def _chat_body(self, messages: list[dict[str, str]], temperature: float) -> dict[str, object]:
+    async def _post_chat(self, messages: list[dict[str, str]], temperature: float) -> httpx.Response:
+        last: RateLimitedError | None = None
+        for model in self.models:
+            if model in self._exhausted:
+                continue
+            try:
+                return await request_with_retry(self._http, "POST", f"{BASE_URL}/chat/completions",
+                                                service=f"Groq chat ({model})", headers=self._headers,
+                                                json=self._chat_body(model, messages, temperature))
+            except RateLimitedError as exc:
+                log.warning("%s; falling back to the next model", exc)
+                self._exhausted.add(model)
+                last = exc
+        raise last or RateLimitedError("Groq chat: every configured model is out of quota")
+
+    def _chat_body(self, model: str, messages: list[dict[str, str]], temperature: float) -> dict[str, object]:
         body: dict[str, object] = {
-            "model": self.llm_model,
+            "model": model,
             "messages": messages,
             "temperature": temperature,
             "response_format": {"type": "json_object"},
         }
-        if "gpt-oss" in self.llm_model:
+        if "gpt-oss" in model:
             body["reasoning_effort"] = "low"  # reasoning models: keep latency low for live use
         return body
 
@@ -42,14 +61,7 @@ class GroqClient:
                     *messages,
                     {"role": "user", "content": f"Your last reply was invalid ({last_error}). Reply with valid JSON only."},
                 ]
-            resp = await request_with_retry(
-                self._http,
-                "POST",
-                f"{BASE_URL}/chat/completions",
-                service="Groq chat",
-                headers=self._headers,
-                json=self._chat_body(messages, temperature),
-            )
+            resp = await self._post_chat(messages, temperature)
             content = resp.json()["choices"][0]["message"]["content"] or ""
             try:
                 return schema.model_validate(json.loads(content))

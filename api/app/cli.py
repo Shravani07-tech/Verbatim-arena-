@@ -30,7 +30,7 @@ async def _main(args: argparse.Namespace) -> int:
     if not s.keys_configured:
         print("Missing API keys: set GROQ_API_KEY and TAVILY_API_KEY in .env", file=sys.stderr)
         return 2
-    llm = GroqClient(s.groq_api_key, s.llm_model, s.stt_model)
+    llm = GroqClient(s.groq_api_key, s.llm_model, s.stt_model, fallback_models=s.fallback_models)
     search = TavilyClient(s.tavily_api_key)
     try:
         if args.extract:

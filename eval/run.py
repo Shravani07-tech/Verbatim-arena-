@@ -231,7 +231,7 @@ async def main_async(fresh: bool, only: str | None) -> int:
     rows = [Row(**json.loads(line)) for line in (ROOT / "claims.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     if only:
         rows = [r for r in rows if r.id.startswith(only)]
-    llm = GroqClient(s.groq_api_key, s.llm_model, s.stt_model)
+    llm = GroqClient(s.groq_api_key, s.llm_model, s.stt_model, fallback_models=s.fallback_models)
     search = TavilyClient(s.tavily_api_key)
     sem = asyncio.Semaphore(CONCURRENCY)
     print(f"Running {len(rows)} claims with {s.llm_model} ...")
