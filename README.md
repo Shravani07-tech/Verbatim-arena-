@@ -21,7 +21,7 @@ text, located by code.
 you talk) · **paste a link** (news article, or a YouTube video via its captions) · watch two AIs debate. Every
 report has a share link with a preview card.
 
-**Demo video:** _add link_ · **Live link:** _add link_ · Deployment guide (Vercel + Neon, free): [`docs/DEPLOY.md`](docs/DEPLOY.md)
+**Live link:** [Live App](https://verbatim-arena-ten.vercel.app/)· Deployment guide (Vercel + Neon, free): [`docs/DEPLOY.md`](docs/DEPLOY.md)
 
 ---
 
