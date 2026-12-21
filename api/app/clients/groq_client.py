@@ -1,0 +1,75 @@
+"""Groq client: JSON-mode chat (validated with pydantic) and Whisper transcription."""
+from __future__ import annotations
+
+import json
+import logging
+
+import httpx
+from pydantic import ValidationError
+
+from app.clients.base import LLMOutputError, T, TranscriptPiece
+from app.clients.http import request_with_retry
+
+log = logging.getLogger(__name__)
+BASE_URL = "https://api.groq.com/openai/v1"
+
+
+class GroqClient:
+    def __init__(self, api_key: str, llm_model: str, stt_model: str, http: httpx.AsyncClient | None = None) -> None:
+        self._headers = {"Authorization": f"Bearer {api_key}"}
+        self.llm_model = llm_model
+        self.stt_model = stt_model
+        self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0))
+
+    async def chat_json(self, system: str, user: str, schema: type[T], *, temperature: float = 0.1) -> T:
+        """One JSON-mode call, validated. Invalid output is retried once, then raises."""
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        last_error = ""
+        for attempt in range(2):
+            if attempt:
+                messages = [
+                    *messages,
+                    {"role": "user", "content": f"Your last reply was invalid ({last_error}). Reply with valid JSON only."},
+                ]
+            resp = await request_with_retry(
+                self._http,
+                "POST",
+                f"{BASE_URL}/chat/completions",
+                service="Groq chat",
+                headers=self._headers,
+                json={
+                    "model": self.llm_model,
+                    "messages": messages,
+                    "temperature": temperature,
+                    "response_format": {"type": "json_object"},
+                },
+            )
+            content = resp.json()["choices"][0]["message"]["content"] or ""
+            try:
+                return schema.model_validate(json.loads(content))
+            except (json.JSONDecodeError, ValidationError) as exc:
+                last_error = str(exc).splitlines()[0][:200]
+                log.warning("invalid LLM output (attempt %d): %s", attempt + 1, last_error)
+        raise LLMOutputError(f"model output failed validation twice: {last_error}")
+
+    async def transcribe(self, filename: str, data: bytes) -> list[TranscriptPiece]:
+        resp = await request_with_retry(
+            self._http,
+            "POST",
+            f"{BASE_URL}/audio/transcriptions",
+            service="Groq Whisper",
+            headers=self._headers,
+            files={"file": (filename, data)},
+            data={"model": self.stt_model, "response_format": "verbose_json", "temperature": "0"},
+        )
+        body = resp.json()
+        pieces = [
+            TranscriptPiece(start=float(s.get("start", 0)), end=float(s.get("end", 0)), text=s.get("text", "").strip())
+            for s in body.get("segments") or []
+        ]
+        if not pieces and body.get("text"):
+            pieces = [TranscriptPiece(start=0.0, end=float(body.get("duration") or 0), text=body["text"].strip())]
+        return [p for p in pieces if p.text]
+
+    async def aclose(self) -> None:
+        await self._http.aclose()
