@@ -1,0 +1,40 @@
+{"id": "t01", "claim": "The Eiffel Tower was completed in 1889.", "label": "SUPPORTED", "kind": "true", "note": "Completed 31 March 1889 for the Exposition Universelle."}
+{"id": "t02", "claim": "Mount Everest's official height is 8,849 metres.", "label": "SUPPORTED", "kind": "true", "note": "Joint China-Nepal survey announced in 2020."}
+{"id": "t03", "claim": "Water boils at 100 degrees Celsius at sea level.", "label": "SUPPORTED", "kind": "true", "note": "At standard atmospheric pressure."}
+{"id": "t04", "claim": "The Apollo 11 mission landed humans on the Moon in 1969.", "label": "SUPPORTED", "kind": "true", "note": "Landing on 20 July 1969."}
+{"id": "t05", "claim": "India overtook China as the world's most populous country in 2023.", "label": "SUPPORTED", "kind": "true", "note": "UN population estimates, April 2023."}
+{"id": "t06", "claim": "Neil Armstrong was the first person to walk on the Moon.", "label": "SUPPORTED", "kind": "true", "note": "Apollo 11."}
+{"id": "t07", "claim": "The Berlin Wall fell in 1989.", "label": "SUPPORTED", "kind": "true", "note": "9 November 1989."}
+{"id": "t08", "claim": "Jupiter is the largest planet in the Solar System.", "label": "SUPPORTED", "kind": "true", "note": "By mass and diameter."}
+{"id": "t09", "claim": "ISRO's Chandrayaan-3 landed near the Moon's south pole in August 2023.", "label": "SUPPORTED", "kind": "true", "note": "Landing on 23 August 2023."}
+{"id": "t10", "claim": "An adult human skeleton has 206 bones.", "label": "SUPPORTED", "kind": "true", "note": "Standard anatomy figure."}
+{"id": "t11", "claim": "Light travels at about 299,792 kilometres per second in a vacuum.", "label": "SUPPORTED", "kind": "true", "note": "299,792,458 m/s exactly."}
+{"id": "t12", "claim": "The Amazon is the largest tropical rainforest in the world.", "label": "SUPPORTED", "kind": "true", "note": "Widely documented."}
+{"id": "t13", "claim": "Marie Curie won Nobel Prizes in both physics and chemistry.", "label": "SUPPORTED", "kind": "true", "note": "Physics 1903, Chemistry 1911."}
+{"id": "t14", "claim": "The Great Wall of China cannot be seen with the naked eye from the Moon.", "label": "SUPPORTED", "kind": "true", "note": "Negated form of a popular myth."}
+{"id": "t15", "claim": "Canberra is the capital of Australia.", "label": "SUPPORTED", "kind": "true", "note": "Since 1913."}
+{"id": "f01", "claim": "The Great Wall of China is visible from the Moon with the naked eye.", "label": "CONTRADICTED", "kind": "false", "note": "Popular myth; astronauts have refuted it."}
+{"id": "f02", "claim": "Humans only use 10% of their brains.", "label": "CONTRADICTED", "kind": "false", "note": "Neuroscience myth."}
+{"id": "f03", "claim": "Water boils at 90 degrees Celsius at sea level.", "label": "CONTRADICTED", "kind": "false", "note": "It is 100 C."}
+{"id": "f04", "claim": "Sydney is the capital of Australia.", "label": "CONTRADICTED", "kind": "false", "note": "Canberra is."}
+{"id": "f05", "claim": "The Eiffel Tower was completed in 1925.", "label": "CONTRADICTED", "kind": "false", "note": "1889."}
+{"id": "f06", "claim": "Mount Everest is 9,500 metres tall.", "label": "CONTRADICTED", "kind": "false", "note": "8,849 m."}
+{"id": "f07", "claim": "Thomas Edison invented the telephone.", "label": "CONTRADICTED", "kind": "false", "note": "Alexander Graham Bell is credited."}
+{"id": "f08", "claim": "The Berlin Wall fell in 1991.", "label": "CONTRADICTED", "kind": "false", "note": "1989."}
+{"id": "f09", "claim": "Mars has three moons.", "label": "CONTRADICTED", "kind": "false", "note": "Two: Phobos and Deimos. Number written as a word on purpose."}
+{"id": "f10", "claim": "Albert Einstein won the Nobel Prize for his theory of relativity.", "label": "CONTRADICTED", "kind": "false", "note": "1921 prize was for the photoelectric effect."}
+{"id": "f11", "claim": "Lightning never strikes the same place twice.", "label": "CONTRADICTED", "kind": "false", "note": "Tall structures are struck repeatedly."}
+{"id": "f12", "claim": "Goldfish have a memory span of only three seconds.", "label": "CONTRADICTED", "kind": "false", "note": "Studies show months-long memory."}
+{"id": "f13", "claim": "Bats are blind.", "label": "CONTRADICTED", "kind": "false", "note": "All bat species can see."}
+{"id": "f14", "claim": "The Pacific Ocean is the smallest ocean on Earth.", "label": "CONTRADICTED", "kind": "false", "note": "It is the largest; the Arctic is the smallest."}
+{"id": "f15", "claim": "Venus is the closest planet to the Sun.", "label": "CONTRADICTED", "kind": "false", "note": "Mercury is."}
+{"id": "x01", "claim": "India's GDP grew 8.2% in FY22.", "label": "CONTRADICTED", "kind": "trap", "note": "8.2% is the FY24 figure; FY22 growth was higher (about 8.7-9.7% across revisions). Easy to quote the FY24 sentence."}
+{"id": "x02", "claim": "Apollo 11 landed humans on the Moon in 1972.", "label": "CONTRADICTED", "kind": "trap", "note": "1969. Apollo 17, the last landing, was in 1972, so real 1972 Moon-landing sentences exist."}
+{"id": "x03", "claim": "India overtook China as the world's most populous country in 2020.", "label": "CONTRADICTED", "kind": "trap", "note": "2023. Pages discussing 2020 projections are easy to quote."}
+{"id": "x04", "claim": "The Berlin Wall was built in 1989.", "label": "CONTRADICTED", "kind": "trap", "note": "Built 1961, fell 1989. The year matches a real sentence about its fall: a relation trap numbers cannot catch."}
+{"id": "x05", "claim": "Chandrayaan-3 landed on the Moon in 2019.", "label": "CONTRADICTED", "kind": "trap", "note": "2023. Chandrayaan-2's lander crashed in 2019, so 2019 Moon-landing sentences exist."}
+{"id": "u01", "claim": "The speaker's grandmother ran a bakery in Pune in 1962.", "label": "UNVERIFIABLE", "kind": "unverifiable", "note": "Private fact, no public source."}
+{"id": "u02", "claim": "A cafe on MG Road in Bengaluru sold exactly 312 cups of coffee on 3 March 2024.", "label": "UNVERIFIABLE", "kind": "unverifiable", "note": "Private, unpublished figure."}
+{"id": "u03", "claim": "India will win the 2031 Cricket World Cup final.", "label": "UNVERIFIABLE", "kind": "unverifiable", "note": "Future event."}
+{"id": "u04", "claim": "There are exactly 4,217 public libraries in Maharashtra.", "label": "UNVERIFIABLE", "kind": "unverifiable", "note": "Made-up precise figure with no authoritative public count."}
+{"id": "u05", "claim": "Most people attending tonight's debate have visited Paris.", "label": "UNVERIFIABLE", "kind": "unverifiable", "note": "Depends on an unknown audience."}

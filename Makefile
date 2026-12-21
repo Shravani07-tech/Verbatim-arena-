@@ -10,7 +10,7 @@ test:        ## run the API test suite
 	cd api && python -m pytest -q
 
 eval:        ## run the three-mode benchmark
-	cd api && python -m eval.run
+	PYTHONPATH=api python -m eval.run
 
 api:         ## run the API locally without docker
 	cd api && python -m uvicorn app.main:app --reload --port 8000
