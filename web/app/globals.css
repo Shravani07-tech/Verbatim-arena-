@@ -1,83 +1,103 @@
 @import "tailwindcss";
 
+/* Verbatim Arena: an evidence sheet. Cool paper, navy ink, one highlighter.
+   Yellow means "code found these exact words in the source" and is used for nothing else. */
 @theme inline {
-  --color-ink: #070b10;
-  --color-panel: #0e141b;
-  --color-panel2: #131b24;
-  --color-line: #1f2a36;
-  --color-fg: #e6edf3;
-  --color-muted: #8b98a5;
-  --color-ok: #34d399;
-  --color-bad: #fb7185;
-  --color-unk: #fbbf24;
-  --color-live: #38bdf8;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: #f5f6f8;
+  --color-sheet: #ffffff;
+  --color-ink: #18202e;
+  --color-soft: #4a5468;
+  --color-muted: #6b7385;
+  --color-line: #dde1e8;
+  --color-line-strong: #c3c9d4;
+  --color-mark: #ffe45c;
+  --color-ok: #17734a;
+  --color-ok-tint: #e3f2ea;
+  --color-bad: #c22f2a;
+  --color-bad-tint: #fbe7e5;
+  --color-unk: #5c6475;
+  --color-unk-tint: #eceef2;
+  --color-live: #2856c9;
+  --color-live-tint: #e7edfb;
+  --font-sans: var(--font-plex);
+  --font-serif: var(--font-source-serif);
 }
 
 html,
 body {
-  background: var(--color-ink);
-  color: var(--color-fg);
+  background: var(--color-paper);
+  color: var(--color-ink);
 }
 
 body {
-  background-image: radial-gradient(circle at 20% -10%, rgba(56, 189, 248, 0.08), transparent 40%),
-    radial-gradient(circle at 100% 0%, rgba(52, 211, 153, 0.05), transparent 35%);
-  background-attachment: fixed;
+  font-feature-settings: "tnum" 0;
 }
 
-.grid-bg {
-  background-image: linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 32px 32px;
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes enter {
+::selection {
+  background: var(--color-mark);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-live);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* the highlighter: a stroke that sweeps across the located words */
+mark.hl {
+  color: inherit;
+  background-image: linear-gradient(transparent 12%, var(--color-mark) 12%, var(--color-mark) 88%, transparent 88%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  padding: 0 2px;
+  margin: 0 -2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+mark.hl.sweep {
+  animation: sweep 0.9s cubic-bezier(0.6, 0, 0.2, 1) 0.15s both;
+}
+/* contradicting evidence: highlighted, then struck by a red proof line under it */
+mark.hl.against {
+  text-decoration: underline;
+  text-decoration-color: var(--color-bad);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+@keyframes sweep {
   from {
-    opacity: 0;
-    transform: translateY(6px);
+    background-size: 0% 100%;
   }
   to {
-    opacity: 1;
-    transform: none;
+    background-size: 100% 100%;
   }
-}
-.enter {
-  animation: enter 0.35s ease-out both;
 }
 
-@keyframes scan {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
+/* a claim still being checked: a quiet pulse on its left rule */
+@keyframes pulse-rule {
+  50% {
+    border-left-color: var(--color-line);
   }
 }
-.scanning {
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.12), transparent);
-  background-size: 200% 100%;
-  animation: scan 1.6s linear infinite;
+.checking-rule {
+  animation: pulse-rule 1.2s ease-in-out infinite;
 }
 
-mark.evidence {
-  background: rgba(52, 211, 153, 0.18);
-  color: #d1fae5;
-  border-bottom: 2px solid var(--color-ok);
-  padding: 1px 2px;
-  border-radius: 2px;
-}
-mark.evidence.bad {
-  background: rgba(251, 113, 133, 0.16);
-  color: #ffe4e6;
-  border-bottom-color: var(--color-bad);
+@media (prefers-reduced-motion: reduce) {
+  mark.hl.sweep,
+  .checking-rule {
+    animation: none;
+  }
 }
 
 @media print {
   body {
     background: white !important;
-    color: black !important;
   }
   .no-print {
     display: none !important;

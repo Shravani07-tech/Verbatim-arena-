@@ -8,6 +8,19 @@ import type { Health, SessionSummary } from "@/lib/types";
 
 type Mode = "paste" | "upload" | "record";
 
+const MODES: { id: Mode; label: string }[] = [
+  { id: "paste", label: "Paste text" },
+  { id: "upload", label: "Upload audio" },
+  { id: "record", label: "Record" },
+];
+
+const SAMPLE = `Asha: India overtook China as the world's most populous country in 2023.
+Ravi: Sure, and the Great Wall of China is visible from the Moon with the naked eye.
+Asha: Chandrayaan-3 landed near the Moon's south pole in August 2023.
+Ravi: Mount Everest is 9,500 metres tall, so nobody will ever climb it without oxygen.`;
+
+const KIND: Record<string, string> = { transcript: "Transcript", audio: "Audio", arena: "AI debate" };
+
 export default function Home() {
   const router = useRouter();
   const [health, setHealth] = useState<Health | null>(null);
@@ -20,7 +33,6 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // recording
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -28,7 +40,7 @@ export default function Home() {
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    api.health().then(setHealth).catch((e) => setHealthErr(e.message));
+    api.health().then(setHealth).catch(() => setHealthErr("The checking service isn't reachable. Start the API, then reload this page."));
     api.sessions().then(setSessions).catch(() => {});
   }, []);
 
@@ -50,7 +62,7 @@ export default function Home() {
       setSeconds(0);
       timer.current = setInterval(() => setSeconds((s) => s + 1), 1000);
     } catch {
-      setError("Microphone access was denied or is unavailable.");
+      setError("The microphone is blocked. Allow microphone access in your browser, then try again.");
     }
   }
 
@@ -64,7 +76,7 @@ export default function Home() {
     setError("");
     setBusy(true);
     try {
-      const name = title.trim() || (mode === "paste" ? "Pasted transcript" : file?.name || "Audio session");
+      const name = title.trim() || (mode === "paste" ? "Pasted transcript" : file?.name || "Audio recording");
       const { id } = await api.createSession(name);
       if (mode === "paste") await api.sendTranscript(id, text);
       else if (file) await api.sendAudio(id, file, file.name);
@@ -79,129 +91,183 @@ export default function Home() {
   const keysMissing = health && !health.keys_configured;
 
   return (
-    <div className="grid-bg">
-      <section className="mx-auto max-w-7xl px-5 pt-14 pb-10 grid lg:grid-cols-[1.05fr_1fr] gap-12 items-start">
-        <div className="enter">
-          <p className="font-mono text-xs tracking-[0.2em] text-ok/80 mb-4">CODE OLYMPICS · ENDURANCE</p>
-          <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight leading-[1.05]">
-            The fact-checker that
-            <br />
-            <span className="text-ok">can&apos;t make things up.</span>
+    <div>
+      <section className="mx-auto max-w-6xl px-5 pt-14 sm:pt-20 pb-14 grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-x-14 gap-y-10 items-center">
+        <div>
+          <h1 className="text-[40px] sm:text-[56px] font-semibold tracking-[-0.025em] leading-[1.02] text-balance">
+            Every verdict comes with the sentence that proves it.
           </h1>
-          <p className="mt-5 text-muted text-lg max-w-xl leading-relaxed">
-            An LLM may propose a verdict, but it must copy an exact sentence from a real source. Plain code, the{" "}
-            <span className="text-fg">Verbatim Gate</span>, then checks that the sentence exists, that its numbers match, and that
-            it&apos;s about the claim&apos;s subject. Fail any check and the verdict becomes{" "}
-            <span className="font-mono text-unk">UNVERIFIABLE</span>.
+          <p className="mt-6 text-lg text-soft leading-relaxed max-w-[34rem]">
+            Give it a debate, a podcast or a speech. An AI suggests a verdict for each factual claim, but it has to quote a
+            real web page. Plain code then checks that quote word for word, compares its numbers and confirms it&apos;s about
+            the same subject. If the quote doesn&apos;t hold up, you get <em className="font-serif">unverifiable</em>, never a
+            guess.
           </p>
-          <ol className="mt-8 grid sm:grid-cols-3 gap-3 text-sm">
-            {[
-              ["01", "Quote exists", "character-checked against the source page"],
-              ["02", "Numbers match", "8.2% ≠ 8.7%, FY22 ≠ FY24"],
-              ["03", "Subject anchored", "the quote is about the same thing"],
-            ].map(([n, h, d]) => (
-              <li key={n} className="rounded-lg border border-line bg-panel/70 p-3.5">
-                <div className="font-mono text-[11px] text-ok/70">{n}</div>
-                <div className="font-medium mt-1">{h}</div>
-                <div className="text-muted text-xs mt-1 leading-snug">{d}</div>
-              </li>
-            ))}
-          </ol>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a href="#check" className="rounded-md bg-ink px-5 py-2.5 text-sm font-semibold text-paper hover:bg-ink/90">
+              Check a transcript
+            </a>
+            <Link href="/arena" className="rounded-md border border-line-strong bg-sheet px-5 py-2.5 text-sm font-semibold hover:border-ink">
+              Watch two AIs debate
+            </Link>
+          </div>
         </div>
 
-        <div className="enter rounded-xl border border-line bg-panel/90 shadow-2xl shadow-black/40">
-          {(keysMissing || healthErr) && (
-            <div className="m-4 mb-0 rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad">
-              {healthErr || "API keys missing: add GROQ_API_KEY and TAVILY_API_KEY to .env and restart the API."}
-            </div>
-          )}
-          <div className="flex border-b border-line px-2 pt-2">
-            {(["paste", "upload", "record"] as Mode[]).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition ${
-                  mode === m ? "border-ok text-fg" : "border-transparent text-muted hover:text-fg"
-                }`}
-              >
-                {m === "paste" ? "Paste transcript" : m === "upload" ? "Upload audio" : "Record"}
-              </button>
-            ))}
+        <figure className="rounded-xl border border-line bg-sheet p-6 sm:p-7 shadow-[0_24px_48px_-28px_rgba(24,32,46,0.35)]">
+          <figcaption className="text-sm text-muted">A real result from our 40-claim benchmark</figcaption>
+          <p className="mt-4 font-serif text-[24px] leading-[1.3]">Chandrayaan-3 landed on the Moon in 2019.</p>
+          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-bad/30 bg-bad-tint px-3 py-1 text-sm font-medium text-bad">
+            <span aria-hidden>✗</span> Contradicted
+          </span>
+          <blockquote className="mt-5 border-t border-line pt-5 font-serif text-[17px] leading-[1.7] text-soft">
+            <mark className="hl sweep against text-ink">
+              On 23 August 2023, at 6:04 pm IST, Chandrayaan-3&apos;s Vikram touched down softly near the Moon&apos;s south pole
+            </mark>
+            , and India became the first country to land there.
+          </blockquote>
+          <ul className="mt-5 grid gap-1.5 text-sm">
+            <li className="text-ok"><span aria-hidden className="font-semibold">✓</span> Quote found word for word in the source</li>
+            <li className="text-ok"><span aria-hidden className="font-semibold">✓</span> 2023 in the source contradicts 2019 in the claim</li>
+            <li className="text-ok"><span aria-hidden className="font-semibold">✓</span> Same subject: Chandrayaan-3</li>
+          </ul>
+        </figure>
+      </section>
+
+      <section id="check" className="scroll-mt-20 border-y border-line bg-sheet">
+        <div className="mx-auto max-w-6xl px-5 py-12 grid lg:grid-cols-[16rem_minmax(0,1fr)] gap-x-14 gap-y-6">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">Check a transcript</h2>
+            <p className="mt-2 text-sm text-soft leading-relaxed">
+              Claims appear and get checked as the text is read, a few seconds each. Opinions are shown but not checked.
+            </p>
           </div>
-          <div className="p-4 space-y-3">
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Session title (optional)"
-              className="w-full rounded-md bg-ink/60 border border-line px-3 py-2 text-sm outline-none focus:border-live/60"
-            />
-            {mode === "paste" && (
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                rows={10}
-                placeholder={"Paste a transcript. Lines like \"Alice: ...\" keep the speaker.\n\nAlice: India overtook China as the most populous country in 2023.\nBob: And the Great Wall is visible from the Moon."}
-                className="w-full rounded-md bg-ink/60 border border-line px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-live/60 font-mono"
+
+          <div className="min-w-0 space-y-4">
+            {(keysMissing || healthErr) && (
+              <p className="border-l-2 border-bad pl-4 text-sm text-bad">
+                {healthErr || "The API keys are missing. Add GROQ_API_KEY and TAVILY_API_KEY to .env, then restart the API."}
+              </p>
+            )}
+            <div role="tablist" aria-label="Input type" className="inline-flex rounded-lg bg-paper p-1 ring-1 ring-line">
+              {MODES.map((m) => (
+                <button
+                  key={m.id}
+                  role="tab"
+                  aria-selected={mode === m.id}
+                  onClick={() => setMode(m.id)}
+                  className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+                    mode === m.id ? "bg-sheet text-ink shadow-sm ring-1 ring-line" : "text-soft hover:text-ink"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            <label className="block">
+              <span className="text-sm font-medium text-soft">Title</span>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="For example: Tuesday's panel on energy"
+                className="mt-1.5 w-full rounded-md border border-line-strong bg-sheet px-3 py-2 text-[15px] outline-none focus:border-ink"
               />
+            </label>
+
+            {mode === "paste" && (
+              <label className="block">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="text-sm font-medium text-soft">Transcript</span>
+                  <button type="button" onClick={() => setText(SAMPLE)} className="text-sm text-live hover:underline underline-offset-2">
+                    Use a sample debate
+                  </button>
+                </span>
+                <textarea
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  rows={8}
+                  placeholder={"Start a line with a name and a colon to keep the speaker, like this:\nAsha: India overtook China as the most populous country in 2023."}
+                  className="mt-1.5 w-full rounded-md border border-line-strong bg-sheet px-3.5 py-3 font-serif text-[16px] leading-relaxed outline-none focus:border-ink"
+                />
+              </label>
             )}
             {mode === "upload" && (
-              <label className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line bg-ink/40 py-12 cursor-pointer hover:border-live/50">
-                <span className="text-sm">{file ? file.name : "Choose an audio file"}</span>
-                <span className="text-xs text-muted">mp3, wav, m4a, webm, ogg · up to 25 MB</span>
-                <input type="file" accept="audio/*,video/mp4,video/webm" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <label className="flex flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line-strong bg-paper/60 py-12 cursor-pointer hover:border-ink">
+                <span className="text-[15px] font-medium">{file ? file.name : "Choose an audio or video file"}</span>
+                <span className="text-sm text-muted">MP3, WAV, M4A, WebM or OGG, up to 25 MB</span>
+                <input type="file" accept="audio/*,video/mp4,video/webm" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
             )}
             {mode === "record" && (
-              <div className="flex flex-col items-center gap-3 rounded-md border border-line bg-ink/40 py-10">
+              <div className="flex items-center gap-5 rounded-md border border-line-strong bg-paper/60 px-6 py-8">
                 <button
                   onClick={recording ? stopRecording : startRecording}
-                  className={`size-16 rounded-full grid place-items-center ring-4 transition ${
-                    recording ? "bg-bad ring-bad/30 animate-pulse" : "bg-panel2 ring-line hover:ring-bad/40"
+                  className={`size-14 shrink-0 rounded-full grid place-items-center transition ${
+                    recording ? "bg-bad" : "bg-sheet ring-1 ring-line-strong hover:ring-bad"
                   }`}
                   aria-label={recording ? "Stop recording" : "Start recording"}
                 >
-                  <span className={recording ? "size-5 rounded-sm bg-white" : "size-5 rounded-full bg-bad"} />
+                  <span className={recording ? "size-4 rounded-[3px] bg-sheet" : "size-4 rounded-full bg-bad"} />
                 </button>
-                <span className="font-mono text-sm text-muted">
-                  {recording ? `recording ${seconds}s` : file ? `${file.name} ready` : "tap to record, tap again to stop"}
-                </span>
+                <div className="text-sm">
+                  <p className="font-medium num">
+                    {recording ? `Recording, ${seconds} s` : file ? "Recording ready to check" : "Record from your microphone"}
+                  </p>
+                  <p className="text-muted">{recording ? "Press the button again to stop." : "Press the red button to start."}</p>
+                </div>
               </div>
             )}
-            {error && <p className="text-sm text-bad">{error}</p>}
-            <button
-              disabled={!ready || !!keysMissing}
-              onClick={submit}
-              className="w-full rounded-md bg-ok text-ink font-semibold py-2.5 text-sm transition hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {busy ? "Starting…" : "Check claims →"}
-            </button>
-            {health && (
-              <p className="text-[11px] font-mono text-muted/70 text-center">
-                LLM {health.llm_model} · speech {health.stt_model} · search Tavily
-              </p>
-            )}
+            {error && <p className="border-l-2 border-bad pl-4 text-sm text-bad">{error}</p>}
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              <button
+                disabled={!ready || !!keysMissing}
+                onClick={submit}
+                className="rounded-md bg-ink px-6 py-2.5 text-sm font-semibold text-paper hover:bg-ink/90 disabled:opacity-35 disabled:cursor-not-allowed"
+              >
+                {busy ? "Starting…" : "Check the claims"}
+              </button>
+              {health && (
+                <span className="text-xs text-muted">
+                  Uses {health.llm_model.replace(/^.*\//, "")} for judging, Whisper for speech and Tavily for search.
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </section>
 
       {sessions.length > 0 && (
-        <section className="mx-auto max-w-7xl px-5 pb-16">
-          <h2 className="font-mono text-xs tracking-[0.2em] text-muted mb-3">RECENT SESSIONS</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {sessions.slice(0, 9).map((s) => (
-              <Link key={s.id} href={`/session/${s.id}`} className="rounded-lg border border-line bg-panel/70 p-4 hover:border-live/40 transition">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium truncate">{s.title}</span>
-                  <span className="font-mono text-[10px] text-muted uppercase">{s.source_type}</span>
-                </div>
-                <div className="mt-2 flex gap-3 font-mono text-xs">
-                  <span className="text-muted">{s.n_claims} claims</span>
-                  <span className="text-ok">✓ {s.n_supported ?? 0}</span>
-                  <span className="text-bad">✗ {s.n_contradicted ?? 0}</span>
-                  <span className="text-muted ml-auto">{s.status}</span>
-                </div>
-              </Link>
-            ))}
+        <section className="mx-auto max-w-6xl px-5 py-12">
+          <h2 className="text-lg font-semibold tracking-tight mb-4">Recent checks</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-muted border-b border-line">
+                  <th className="py-2 pr-4 font-medium">Title</th>
+                  <th className="py-2 pr-4 font-medium hidden sm:table-cell">Type</th>
+                  <th className="py-2 pr-4 font-medium text-right">Claims</th>
+                  <th className="py-2 pr-4 font-medium text-right">Supported</th>
+                  <th className="py-2 pr-4 font-medium text-right">Contra&shy;dicted</th>
+                  <th className="py-2 font-medium hidden sm:table-cell">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sessions.slice(0, 8).map((s) => (
+                  <tr key={s.id} className="border-b border-line/70 hover:bg-sheet">
+                    <td className="py-2.5 pr-4 max-w-[22rem] truncate">
+                      <Link href={`/session/${s.id}`} className="font-medium hover:text-live">{s.title}</Link>
+                    </td>
+                    <td className="py-2.5 pr-4 text-soft hidden sm:table-cell">{KIND[s.source_type] ?? s.source_type}</td>
+                    <td className="py-2.5 pr-4 text-right num">{s.n_claims}</td>
+                    <td className="py-2.5 pr-4 text-right num text-ok">{s.n_supported ?? 0}</td>
+                    <td className="py-2.5 pr-4 text-right num text-bad">{s.n_contradicted ?? 0}</td>
+                    <td className={`py-2.5 hidden sm:table-cell ${s.status === "error" ? "text-bad" : "text-soft"}`}>
+                      {s.status === "done" ? "Finished" : s.status === "error" ? "Stopped" : "In progress"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       )}

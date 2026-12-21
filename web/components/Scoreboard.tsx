@@ -2,51 +2,69 @@ import type { ClaimView } from "@/lib/types";
 
 const POINTS = { SUPPORTED: 2, UNVERIFIABLE: -1, CONTRADICTED: -3 } as const;
 const SIDES = [
-  { id: "PRO", label: "PRO · argues for", color: "text-ok", bar: "bg-ok" },
-  { id: "CON", label: "CON · argues against", color: "text-bad", bar: "bg-bad" },
+  { id: "PRO", label: "Arguing for", color: "text-ok" },
+  { id: "CON", label: "Arguing against", color: "text-bad" },
 ] as const;
 
-export function Scoreboard({ claims, topic, done }: { claims: ClaimView[]; topic: string; done: boolean }) {
+const MARK: Record<string, string> = {
+  SUPPORTED: "bg-ok",
+  CONTRADICTED: "bg-bad",
+  UNVERIFIABLE: "bg-unk/35",
+  checking: "bg-live/40 animate-pulse",
+  error: "border border-bad/50",
+};
+
+export function Scoreboard({ claims, done }: { claims: ClaimView[]; done: boolean }) {
   const stats = SIDES.map((s) => {
-    const mine = claims.filter((c) => c.speaker === s.id);
+    const mine = claims.filter((c) => c.speaker === s.id && c.type === "factual");
     const decided = mine.filter((c) => c.status === "done" && c.verdict);
     const score = decided.reduce((t, c) => t + POINTS[c.verdict!.final_verdict], 0);
     const count = (v: keyof typeof POINTS) => decided.filter((c) => c.verdict!.final_verdict === v).length;
-    const factual = mine.filter((c) => c.type === "factual").length;
-    const honesty = decided.length ? Math.round((100 * count("SUPPORTED")) / decided.length) : 0;
-    return { ...s, score, sup: count("SUPPORTED"), unv: count("UNVERIFIABLE"), con: count("CONTRADICTED"), factual, honesty,
-      pending: mine.filter((c) => c.status === "checking").length };
+    return { ...s, mine, score, sup: count("SUPPORTED"), unv: count("UNVERIFIABLE"), con: count("CONTRADICTED") };
   });
   const leader = stats[0].score === stats[1].score ? null : stats[0].score > stats[1].score ? stats[0] : stats[1];
 
   return (
-    <div className="rounded-xl border border-line bg-panel/80 mb-5 overflow-hidden">
-      <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-        <span className="font-mono text-xs tracking-[0.18em] text-muted">ARENA · {topic}</span>
-        <span className="font-mono text-xs text-muted">
-          {done ? (leader ? <>winner: <span className={leader.color}>{leader.id}</span></> : "tie") : "scoring live…"}
-        </span>
-      </div>
-      <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-line">
-        {stats.map((s) => (
-          <div key={s.id} className="p-4">
-            <div className="flex items-baseline justify-between">
-              <span className={`font-mono text-sm ${s.color}`}>{s.label}</span>
-              <span className={`text-4xl font-semibold tabular-nums ${s.color}`}>{s.score > 0 ? `+${s.score}` : s.score}</span>
+    <section className="mb-8 rounded-xl bg-ink text-paper" aria-label="Debate score">
+      <div className="grid sm:grid-cols-2">
+        {stats.map((s, i) => (
+          <div key={s.id} className={`p-6 ${i ? "sm:border-l border-t sm:border-t-0 border-paper/15" : ""}`}>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-lg font-semibold">
+                  {s.id} <span className="font-normal text-paper/60">{s.label.toLowerCase()}</span>
+                </p>
+                <p className="mt-1 text-sm text-paper/60">
+                  {s.sup} backed by a source, {s.unv} unbacked, {s.con} contradicted
+                </p>
+              </div>
+              <p className={`num text-5xl font-semibold tracking-tight ${s.score >= 0 ? "text-paper" : "text-[#ff8a80]"}`}>
+                {s.score > 0 ? `+${s.score}` : s.score}
+              </p>
             </div>
-            <div className="mt-3 h-1.5 rounded-full bg-line overflow-hidden">
-              <div className={`h-full ${s.bar} transition-all duration-700`} style={{ width: `${s.honesty}%` }} />
-            </div>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-muted">
-              <span>honesty {s.honesty}%</span>
-              <span className="text-ok">✓ {s.sup} checked</span>
-              <span className="text-unk">? {s.unv} unbacked</span>
-              <span className="text-bad">✗ {s.con} contradicted</span>
-              {s.pending > 0 && <span className="text-live">{s.pending} checking</span>}
-            </div>
+            <ol className="mt-5 flex flex-wrap gap-1.5" aria-label={`${s.id} claims in order`}>
+              {s.mine.map((c) => {
+                const key = c.status === "done" && c.verdict ? c.verdict.final_verdict : c.status;
+                return <li key={c.id} title={c.text} className={`h-2.5 w-7 rounded-sm ${MARK[key] ?? "bg-paper/20"}`} />;
+              })}
+              {s.mine.length === 0 && <li className="text-sm text-paper/50">Waiting for {s.id} to speak…</li>}
+            </ol>
           </div>
         ))}
       </div>
-    </div>
+      <p className="border-t border-paper/15 px-6 py-3 text-sm text-paper/70">
+        {done ? (
+          leader ? (
+            <>
+              <span className="font-semibold text-paper">{leader.id} wins</span> by staying closer to what the sources say.
+            </>
+          ) : (
+            "A tie: both sides were equally well sourced."
+          )
+        ) : (
+          "Scoring as each claim is checked. A sourced claim earns 2 points, an unbacked one loses 1, a contradicted one loses 3."
+        )}
+      </p>
+    </section>
   );
 }

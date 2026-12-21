@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLiveSession } from "@/lib/useSession";
 import type { ClaimView } from "@/lib/types";
-import { CheckBadges, VerdictBadge, wasDowngraded } from "./badges";
+import { CheckBadges, VerdictBadge, ruleFor, wasDowngraded } from "./badges";
 import { EvidencePanel } from "./EvidencePanel";
 import { Scoreboard } from "./Scoreboard";
 
@@ -15,20 +15,21 @@ function fmtTime(s: number | null) {
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  loading: "loading",
-  created: "waiting for input",
-  queued: "queued",
-  transcribing: "transcribing audio",
-  running: "checking claims",
-  done: "complete",
-  error: "failed",
+  loading: "Loading",
+  created: "Waiting for input",
+  queued: "Queued",
+  transcribing: "Transcribing the audio",
+  running: "Checking claims live",
+  done: "Finished",
+  error: "Stopped with an error",
 };
 
 export function LiveSession({ id }: { id: string }) {
   const { session, segments, claims, status, error, connected } = useLiveSession(id);
   const [selected, setSelected] = useState<string | null>(null);
+  const evidenceRef = useRef<HTMLElement | null>(null);
 
-  // auto-select the newest decided claim until the user picks one
+  // follow the newest decided claim until the user picks one
   const [userPicked, setUserPicked] = useState(false);
   useEffect(() => {
     if (userPicked) return;
@@ -56,105 +57,122 @@ export function LiveSession({ id }: { id: string }) {
   }, [claims]);
 
   const live = !["done", "error"].includes(status);
+  const isArena = session?.source_type === "arena";
+  const kind = isArena ? "AI debate" : session?.source_type === "audio" ? "Audio" : "Transcript";
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
-        <div>
-          <div className="flex items-center gap-2 font-mono text-xs text-muted">
-            <span className={`size-2 rounded-full ${live ? (connected ? "bg-live animate-pulse" : "bg-unk") : status === "error" ? "bg-bad" : "bg-ok"}`} />
+    <div className="mx-auto max-w-6xl px-5 pt-8 pb-16">
+      <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 pb-6 border-b border-line">
+        <div className="min-w-0 max-w-3xl">
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <span
+              className={`size-2 rounded-full ${
+                live ? (connected ? "bg-live animate-pulse" : "bg-unk") : status === "error" ? "bg-bad" : "bg-ok"
+              }`}
+            />
             {STATUS_LABEL[status] ?? status}
-            {session && <span className="uppercase">· {session.source_type}</span>}
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight mt-1">{session?.title ?? "…"}</h1>
+            {session && <span className="text-line-strong">/</span>}
+            {session && <span>{kind}</span>}
+          </p>
+          <h1 className="mt-2 text-[28px] sm:text-[34px] font-semibold tracking-tight leading-[1.15] text-balance">
+            {isArena ? String(session?.meta?.topic ?? session?.title) : (session?.title ?? "Loading…")}
+          </h1>
         </div>
-        <div className="flex items-center gap-2">
-          {[
-            ["SUPPORTED", stats.SUPPORTED, "text-ok"],
-            ["CONTRADICTED", stats.CONTRADICTED, "text-bad"],
-            ["UNVERIFIABLE", stats.UNVERIFIABLE, "text-unk"],
-            ["CHECKING", stats.checking, "text-live"],
-          ].map(([label, n, cls]) => (
-            <div key={label as string} className="rounded-md border border-line bg-panel px-3 py-1.5 text-center min-w-[84px]">
-              <div className={`text-xl font-semibold tabular-nums ${cls}`}>{n as number}</div>
-              <div className="font-mono text-[9.5px] text-muted tracking-wider">{label as string}</div>
-            </div>
-          ))}
-          <div className="rounded-md border border-unk/30 bg-unk/5 px-3 py-1.5 text-center min-w-[84px]" title="verdicts the gate downgraded">
-            <div className="text-xl font-semibold tabular-nums text-unk">{stats.overruled}</div>
-            <div className="font-mono text-[9.5px] text-unk/80 tracking-wider">GATE OVERRULED</div>
+        <Link
+          href={`/session/${id}/report`}
+          className="no-print shrink-0 rounded-md border border-line-strong bg-sheet px-4 py-2 text-sm font-medium hover:border-ink"
+        >
+          Open report
+        </Link>
+      </header>
+
+      <dl className="flex flex-wrap gap-x-8 gap-y-3 py-5 text-sm">
+        {(
+          [
+            ["Supported", stats.SUPPORTED, "text-ok"],
+            ["Contradicted", stats.CONTRADICTED, "text-bad"],
+            ["Unverifiable", stats.UNVERIFIABLE, "text-unk"],
+            ...(stats.checking ? [["Checking", stats.checking, "text-live"]] : []),
+            ...(stats.error ? [["Couldn't check", stats.error, "text-bad"]] : []),
+          ] as [string, number, string][]
+        ).map(([label, n, cls]) => (
+          <div key={label} className="flex items-baseline gap-2">
+            <dd className={`num text-2xl font-semibold ${cls}`}>{n}</dd>
+            <dt className="text-soft">{label}</dt>
           </div>
-          <Link href={`/session/${id}/report`} className="no-print ml-2 rounded-md border border-line px-3 py-2 text-sm hover:border-live/50">
-            Report →
-          </Link>
+        ))}
+        <div className="flex items-baseline gap-2 sm:ml-auto" title="Verdicts the AI gave that the code downgraded">
+          <dd className="num text-2xl font-semibold">{stats.overruled}</dd>
+          <dt className="text-soft">overruled by the gate</dt>
         </div>
-      </div>
+      </dl>
 
-      {error && (
-        <div className="mb-4 rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad font-mono">{error}</div>
-      )}
+      {error && <p className="mb-5 border-l-2 border-bad pl-4 text-sm text-bad">{error}</p>}
 
-      {session?.source_type === "arena" && (
-        <Scoreboard claims={claims} topic={String(session.meta?.topic ?? "")} done={status === "done"} />
-      )}
+      {isArena && <Scoreboard claims={claims} done={status === "done"} />}
 
-      <div className="grid lg:grid-cols-[1.1fr_1fr] gap-5 items-start">
-        <section className="min-w-0 rounded-xl border border-line bg-panel/80">
-          <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-            <h2 className="font-mono text-xs tracking-[0.18em] text-muted">TRANSCRIPT &amp; CLAIMS</h2>
-            <span className="font-mono text-[11px] text-muted">{segments.length} segments · {claims.length} claims</span>
-          </div>
-          <div className="divide-y divide-line/70 max-h-[calc(100vh-230px)] overflow-auto">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 items-start">
+        <section className="min-w-0" aria-label="Transcript and claims">
+          <h2 className="text-sm font-medium text-soft mb-3">
+            What was said <span className="text-muted font-normal">({claims.length} claims)</span>
+          </h2>
+          <div className="space-y-6">
             {segments.length === 0 && (
-              <div className="p-8 text-center text-sm text-muted scanning">
-                {status === "transcribing" ? "Transcribing audio with Whisper…" : "Waiting for the first segment…"}
-              </div>
+              <p className="rounded-lg border border-dashed border-line-strong px-6 py-10 text-center text-sm text-soft">
+                {status === "transcribing" ? "Transcribing the audio…" : "Waiting for the first part of the transcript…"}
+              </p>
             )}
             {segments.map((seg) => (
-              <div key={seg.id} className="px-4 py-3.5 enter">
-                <div className="flex gap-3">
-                  <div className="w-14 shrink-0 font-mono text-[11px] text-muted pt-0.5">
-                    {seg.start_s !== null ? fmtTime(seg.start_s) : `#${seg.idx + 1}`}
-                    {seg.speaker && <div className="text-live/80 truncate">{seg.speaker}</div>}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-fg/80 leading-relaxed">{seg.text}</p>
-                    <div className="mt-2.5 space-y-2">
-                      {(claimsBySegment.get(seg.id) ?? []).map((c) => (
+              <div key={seg.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3">
+                <div className="pt-1 text-xs text-muted leading-tight">
+                  {seg.start_s !== null && <div className="num">{fmtTime(seg.start_s)}</div>}
+                  {seg.speaker && (
+                    <div className={`font-semibold ${seg.speaker === "PRO" ? "text-ok" : seg.speaker === "CON" ? "text-bad" : "text-ink"}`}>
+                      {seg.speaker}
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="font-serif text-[16px] leading-[1.65] text-soft">{seg.text}</p>
+                  <ul className="mt-3 space-y-2">
+                    {(claimsBySegment.get(seg.id) ?? []).map((c) => (
+                      <li key={c.id}>
                         <button
-                          key={c.id}
                           onClick={() => {
                             setSelected(c.id);
                             setUserPicked(true);
+                            // on narrow screens the evidence sits below the transcript: bring it into view
+                            if (window.innerWidth < 1024) evidenceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                           }}
-                          className={`enter w-full text-left rounded-lg border px-3 py-2.5 transition ${
-                            selected === c.id ? "border-live/60 bg-live/5" : "border-line bg-ink/40 hover:border-line/0 hover:bg-panel2"
-                          } ${c.status === "checking" ? "scanning" : ""}`}
+                          aria-pressed={selected === c.id}
+                          className={`w-full text-left rounded-r-md border-l-[3px] pl-3 pr-3 py-2.5 transition-colors ${ruleFor(c)} ${
+                            selected === c.id ? "bg-sheet ring-1 ring-line" : "hover:bg-sheet/70"
+                          }`}
                         >
                           <div className="flex items-start justify-between gap-3">
-                            <span className="text-sm leading-snug">{c.text}</span>
+                            <span className="text-[15px] leading-snug">{c.text}</span>
                             <VerdictBadge claim={c} />
                           </div>
                           {c.verdict && c.status === "done" && (
-                            <div className="mt-2">
-                              <CheckBadges verdict={c.verdict} />
+                            <div className="mt-1.5">
+                              <CheckBadges verdict={c.verdict} compact />
                             </div>
                           )}
                         </button>
-                      ))}
-                    </div>
-                  </div>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
             ))}
           </div>
         </section>
 
-        <aside className="min-w-0 break-words rounded-xl border border-line bg-panel/80 lg:sticky lg:top-20 min-h-[320px]">
-          <div className="border-b border-line px-4 py-2.5">
-            <h2 className="font-mono text-xs tracking-[0.18em] text-muted">CHECKED EVIDENCE</h2>
+        <aside ref={evidenceRef} className="min-w-0 break-words lg:sticky lg:top-20 scroll-mt-20" aria-label="Evidence for the selected claim">
+          <h2 className="text-sm font-medium text-soft mb-3">The evidence</h2>
+          <div className="rounded-xl border border-line bg-sheet/60 lg:max-h-[calc(100vh-7rem)] lg:overflow-auto">
+            <EvidencePanel claim={selectedClaim} />
           </div>
-          <EvidencePanel claim={selectedClaim} />
         </aside>
       </div>
     </div>
