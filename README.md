@@ -37,8 +37,11 @@ A complete system of five components that work together and start with one comma
 | 4 | Storage + cache | SQLite | Sessions, segments, claims, sources, verdicts with every check result; verified claims reused |
 | 5 | Eval harness | Python CLI | 40 labeled claims, three-mode ablation, `eval/results.md` |
 
-External services: Groq (Whisper `whisper-large-v3-turbo` for speech, `openai/gpt-oss-120b` for extraction and
-judging, JSON mode) and Tavily (web search with raw page text).
+External services: an LLM for claim extraction and judging, through **OpenRouter** first and **NVIDIA NIM** when
+OpenRouter's quota runs out (models set in `.env`; the client falls back across models and providers), and
+**Tavily** for web search with raw page text. Speech-to-text is optional: any Whisper-style
+`/audio/transcriptions` endpoint set with `STT_*` in `.env`. Without it, audio upload, recording and live listening
+are switched off with a clear message, and pasted text and links still work.
 
 ## Architecture
 
@@ -51,7 +54,7 @@ judging, JSON mode) and Tavily (web search with raw page text).
 ┌──────────────────────────── API (FastAPI) ─────────┴──────────────────┐
 │  PIPELINE (one asyncio task per session, 3 claim checks in parallel)  │
 │  ① Ingest (text, audio, 10 s live chunks, article, YouTube captions)  │
-│  ─► ② Whisper ─► ③ Extract claims (LLM, JSON) ─► ④ Cache              │
+│  ─► ② Speech-to-text (optional) ─► ③ Extract claims (LLM) ─► ④ Cache  │
 │  ⑤ Retrieve (Tavily, most credible site first) ─► ⑥ Judge (LLM)      │
 │  ─► ⑦ VERBATIM GATE (plain code) + corroboration ─► ⑧ Persist + emit  │
 └──────────────┬────────────────────────────────────────────────────────┘
@@ -113,13 +116,19 @@ Decision table (fixed precedence: existence → entity → numbers):
 contain numbers. One web search and one judge call per claim (`openai/gpt-oss-120b`), then scored three ways on
 the **same sources and the same judge output**. Run with `make eval`.
 
+> **Provider note.** These runs were judged by `gpt-oss-120b` and `gpt-oss-20b` served by Groq, the app's
+> original provider. The app now uses OpenRouter and NVIDIA NIM with different default models, which have **not
+> been benchmarked yet**. The gate is the same code whichever model judges, so the made-up-evidence guarantee
+> holds; accuracy and abstention may differ. Measure a new judge with
+> `python -m eval.run --provider nvidia --model <model>`. The saved judgments re-score with no API calls.
+
 | Mode | Made-up evidence on screen | Accuracy (answered) | Abstention | Overall accuracy | Answered |
 |---|---|---|---|---|---|
 | A. Baseline: judge output shown as-is | **5.7%** (2 of 35) | 97.1% | 12.5% | 95.0% | 35/40 |
 | B. + Existence check | **0%** | 97.1% | 12.5% | 95.0% | 35/40 |
 | C. VerbatimAI, full gate | **0%** | 97.1% | 12.5% | 95.0% | 35/40 |
 
-Median latency per claim: ~16 s on Groq's free tier (mostly rate-limit waits; about 2 s when not throttled). The
+Median latency per claim in this run: ~16 s on Groq's free tier (mostly rate-limit waits; about 2 s when not throttled). The
 gate itself takes milliseconds.
 
 **What this run shows, stated plainly:**
@@ -195,7 +204,7 @@ sanity check of the mechanism, not a leaderboard number. Search results change o
 **One command (Docker):**
 
 ```bash
-cp .env.example .env      # add GROQ_API_KEY and TAVILY_API_KEY
+cp .env.example .env      # add OPENROUTER_API_KEY and/or NVIDIA_API_KEY, and TAVILY_API_KEY
 make up                   # or: docker compose up --build
 ```
 
@@ -216,7 +225,7 @@ Check one claim from the terminal: `cd api && python -m app.cli "India's GDP gre
 **Tests and eval:**
 
 ```bash
-make test     # 205 pytest tests; all external APIs are faked
+make test     # 212 pytest tests; all external APIs are faked
 ruff check api eval && npx pyright   # lint and type check, as CI runs them
 make eval     # PYTHONPATH=api python -m eval.run  (add --fresh to re-query the APIs)
 ```
@@ -238,8 +247,9 @@ make eval     # PYTHONPATH=api python -m eval.run  (add --fresh to re-query the 
   check result so the UI badges and the benchmark read the same data.
 - **Why passages for the judge?** The judge reads the top passages of each page (small prompt, fewer rate-limit
   hits); the gate still checks the quote against the full page text.
-- **Model choice.** The spec named `llama-3.3-70b-versatile`; Groq has retired it, so the default is
-  `openai/gpt-oss-120b` (configurable with `GROQ_LLM_MODEL`).
+- **Model choice.** The spec named `llama-3.3-70b-versatile` on Groq, which Groq has retired. The benchmark used
+  `openai/gpt-oss-120b` on Groq. The app now defaults to free models on OpenRouter (`OPENROUTER_MODELS`) with NVIDIA
+  NIM as fallback (`NVIDIA_MODELS`), so it keeps working after one provider's daily quota runs out.
 
 ## Fixes to the original spec
 
@@ -265,9 +275,12 @@ Found while analysing the build spec, before and during the build:
 
 - Paywalled or JavaScript-only pages return little text, so the claim is often `UNVERIFIABLE`.
 - Speaker labels come from `Name:` prefixes in pasted text; audio has no diarization.
-- Groq's free tier allows about **100 requests per day per model** and 8,000 tokens per minute. The client falls
-  back across models (`gpt-oss-120b` → `gpt-oss-20b` → `qwen3.8-27b`, set with `GROQ_LLM_FALLBACKS`) when a daily
-  quota runs out, and waits on per-minute limits, but heavy use still slows down or ends in honest ERRORs.
+- Free AI tiers have small daily limits. The client tries every model on OpenRouter, then every model on NVIDIA NIM,
+  skipping any that report a used-up quota (HTTP 429 or 402), and waits on per-minute limits. Heavy use can still
+  end in honest ERRORs, never guessed verdicts.
+- Models without a strict JSON mode are asked again in plain text, and their reply is parsed after removing
+  reasoning tags and code fences.
+- Speech-to-text needs a separate Whisper-style service; neither OpenRouter nor NVIDIA NIM provides one here.
 - The entity check is approximate (capitalization heuristics), and a quote can pass every code check yet still
   not mean what the model says it means; that last step is LLM-judged and measured, not guaranteed.
 - Numbers written as words ("three moons") are not parsed.
@@ -287,8 +300,8 @@ overlay for YouTube/Meet · recomputing number claims from official datasets · 
 
 - **Coding assistant:** Claude Code (Anthropic) analysed the build spec, proposed the fixes above, and wrote code
   and tests phase by phase under the team's direction. The team reviewed every module and can explain it.
-- **Runtime AI:** Groq Whisper (speech-to-text) and an LLM on Groq (claim extraction, judging). Neither is
-  trusted for evidence: the gate checks every quote in plain code.
+- **Runtime AI:** an LLM on OpenRouter or NVIDIA NIM (claim extraction, judging) and, if configured, a Whisper-style
+  speech-to-text service. Neither is trusted for evidence: the gate checks every quote in plain code.
 - **Benchmark labels** were written and checked by the team.
 
 ## Repository layout
@@ -299,7 +312,7 @@ api/app/events.py          replayable per-session event log
 api/app/db.py              SQLite schema and queries
 api/app/pipeline/          ingest, extract, cache, retrieve, judge, gate, numbers, entity, events,
                            credibility, run
-api/app/clients/           Groq and Tavily clients with bounded retries
+api/app/clients/           OpenRouter/NVIDIA chat, optional speech-to-text, Tavily; bounded retries
 api/tests/                 pytest suite (fakes only, no network)
 eval/                      claims.jsonl, run.py, results.md
 web/                       Next.js app: /, /session/[id], /session/[id]/report

@@ -1,7 +1,11 @@
 """Benchmark: plain LLM fact-checker vs VerbatimAI, on the same retrieved sources.
 
     PYTHONPATH=api python -m eval.run            # uses eval/cache when present
-    PYTHONPATH=api python -m eval.run --fresh    # re-query Tavily and Groq
+    PYTHONPATH=api python -m eval.run --fresh    # re-query Tavily and the judge
+    PYTHONPATH=api python -m eval.run --provider nvidia --model moonshotai/kimi-k3.1-pro
+
+The published results (eval/results.md) were judged by openai/gpt-oss-120b on Groq. Their judgments are cached
+in eval/cache by model name, so re-scoring them needs no API calls.
 
 For each claim we retrieve sources once and ask the judge once, then score three modes:
   A. Baseline       judge output taken as-is (what a typical AI fact-checker shows)
@@ -26,7 +30,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from app.clients.base import SearchResult
-from app.clients.groq_client import GroqClient
+from app.clients.llm_client import ChatClient, Provider
 from app.clients.tavily_client import TavilyClient
 from app.config import get_settings
 from app.models import GateResult, Judgment, Source
@@ -86,15 +90,16 @@ async def get_sources(claim: str, search: TavilyClient, fresh: bool) -> tuple[di
     return to_sources(results, rank=False), ms
 
 
-async def get_judgment(claim: str, sources: dict[str, Source], llm: GroqClient, fresh: bool) -> tuple[Judgment, int]:
-    path = CACHE / f"judge_{_key(claim, llm.llm_model, JUDGE_PROMPT)}.json"
+async def get_judgment(claim: str, sources: dict[str, Source], llm: ChatClient, fresh: bool) -> tuple[Judgment, int]:
+    model = llm.providers[0].models[0]
+    path = CACHE / f"judge_{_key(claim, model, JUDGE_PROMPT)}.json"
     if path.exists() and not fresh:
         data = json.loads(path.read_text(encoding="utf-8"))
         return Judgment.model_validate(data["judgment"]), data["ms"]
     t0 = time.perf_counter()
     j = await judge(claim, sources, llm)
     ms = int((time.perf_counter() - t0) * 1000)
-    path.write_text(json.dumps({"claim": claim, "model": llm.llm_model, "ms": ms, "judgment": j.model_dump()}), encoding="utf-8")
+    path.write_text(json.dumps({"claim": claim, "model": model, "ms": ms, "judgment": j.model_dump()}), encoding="utf-8")
     return j, ms
 
 
@@ -125,7 +130,7 @@ def score_modes(claim: str, j: Judgment, sources: dict[str, Source]) -> dict[str
     return out
 
 
-async def run_one(row: Row, llm: GroqClient, search: TavilyClient, fresh: bool, sem: asyncio.Semaphore) -> None:
+async def run_one(row: Row, llm: ChatClient, search: TavilyClient, fresh: bool, sem: asyncio.Semaphore) -> None:
     async with sem:
         for attempt in range(RATE_LIMIT_RETRIES + 1):
             try:
@@ -223,18 +228,23 @@ def write_report(rows: list[Row], model: str, path: Path) -> str:
     return text
 
 
-async def main_async(fresh: bool, only: str | None, model: str | None = None) -> int:
+REFERENCE_MODEL = "openai/gpt-oss-120b"  # the published results
+
+
+async def main_async(fresh: bool, only: str | None, model: str | None = None, provider: str = "openrouter") -> int:
     s = get_settings()
-    if not s.keys_configured:
-        print("Missing GROQ_API_KEY / TAVILY_API_KEY in .env", file=sys.stderr)
+    chosen = {p.name.lower(): p for p in s.providers()}[provider]
+    judge_model = model or REFERENCE_MODEL
+    # a benchmark measures one model: no fallback, so every judgment really comes from judge_model
+    llm = ChatClient([Provider(chosen.name, chosen.base_url, chosen.api_key or "cached-only", [judge_model],
+                               chosen.extra_headers)])
+    if not s.tavily_api_key and fresh:
+        print("Missing TAVILY_API_KEY in .env", file=sys.stderr)
         return 2
     CACHE.mkdir(exist_ok=True)
     rows = [Row(**json.loads(line)) for line in (ROOT / "claims.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     if only:
         rows = [r for r in rows if r.id.startswith(only)]
-    judge_model = model or s.llm_model
-    # a benchmark measures one model: no fallback, so every judgment really comes from judge_model
-    llm = GroqClient(s.groq_api_key, judge_model, s.stt_model)
     search = TavilyClient(s.tavily_api_key)
     sem = asyncio.Semaphore(CONCURRENCY)
     print(f"Running {len(rows)} claims with {judge_model} ...")
@@ -243,7 +253,7 @@ async def main_async(fresh: bool, only: str | None, model: str | None = None) ->
     finally:
         await llm.aclose()
         await search.aclose()
-    suffix = "" if judge_model == s.llm_model else "_" + judge_model.split("/")[-1]
+    suffix = "" if judge_model == REFERENCE_MODEL else "_" + judge_model.split("/")[-1]
     if only:  # a partial run must never overwrite the published full results
         suffix += f"_only-{only}"
     (ROOT / f"results{suffix}.json").write_text(json.dumps([asdict(r) for r in rows], indent=1), encoding="utf-8")
@@ -256,10 +266,12 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--fresh", action="store_true", help="ignore eval/cache and call the APIs again")
     p.add_argument("--only", help="run only claim ids with this prefix, e.g. x")
-    p.add_argument("--model", help="judge model (default GROQ_LLM_MODEL); results go to results_<model>.md")
+    p.add_argument("--model", help=f"judge model (default {REFERENCE_MODEL}); results go to results_<model>.md")
+    p.add_argument("--provider", choices=["openrouter", "nvidia"], default="openrouter",
+                   help="where to send uncached judge calls (default openrouter)")
     a = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
-    raise SystemExit(asyncio.run(main_async(a.fresh, a.only, a.model)))
+    raise SystemExit(asyncio.run(main_async(a.fresh, a.only, a.model, a.provider)))
 
 
 if __name__ == "__main__":

@@ -15,8 +15,9 @@ plus the demo video remains the reliable way for judges to run it.
 
 1. Sign in at huggingface.co, then **New Space**: name `verbatim-arena-api`, SDK **Docker**, template **Blank**,
    hardware **CPU basic (free)**, visibility **Public**.
-2. In the Space: **Settings → Variables and secrets → New secret**. Add `GROQ_API_KEY` and `TAVILY_API_KEY`
-   (paste them there yourself; never commit them).
+2. In the Space: **Settings → Variables and secrets → New secret**. Add `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`
+   and `TAVILY_API_KEY` (paste them there yourself; never commit them). For audio features also add `STT_BASE_URL`,
+   `STT_API_KEY` and `STT_MODEL` for a Whisper-style speech-to-text service.
 3. Push the API to the Space (run from the repo root; replace `<hf-user>`). When git asks for a password, use a
    Hugging Face access token with write permission.
 

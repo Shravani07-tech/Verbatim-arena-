@@ -47,6 +47,8 @@ async def request_with_retry(
             resp = await client.request(method, url, **kwargs)  # type: ignore[arg-type]
             if resp.status_code < 400:
                 return resp
+            if resp.status_code == 402:  # OpenRouter: out of credits; another provider may still work
+                raise RateLimitedError(f"{service} has no credits left (HTTP 402)")
             if resp.status_code not in RETRYABLE:
                 raise ExternalAPIError(f"{service} returned HTTP {resp.status_code}: {resp.text[:300]}")
             reason = f"HTTP {resp.status_code}"
@@ -55,6 +57,8 @@ async def request_with_retry(
         except httpx.TransportError as exc:
             reason = type(exc).__name__
         if attempt == retries:
+            if reason == "HTTP 429":  # still limited after waiting: let the caller move to another model
+                raise RateLimitedError(f"{service} rate-limited after {retries + 1} attempts (HTTP 429)")
             raise ExternalAPIError(f"{service} failed after {retries + 1} attempts ({reason})")
         wait = _wait_seconds(resp, attempt)
         log.warning("%s %s, retrying in %.1fs", service, reason, wait)

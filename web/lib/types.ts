@@ -78,7 +78,9 @@ export interface SessionSummary {
 export interface Health {
   status: string;
   keys_configured: boolean;
+  speech_configured: boolean;
   llm_model: string;
+  llm_providers: string[];
   stt_model: string;
 }
 

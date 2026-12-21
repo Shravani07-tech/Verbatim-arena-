@@ -10,7 +10,7 @@ import asyncio
 import json
 import sys
 
-from app.clients.groq_client import GroqClient
+from app.clients.llm_client import ChatClient
 from app.clients.tavily_client import TavilyClient
 from app.config import get_settings
 from app.pipeline.check import check_claim
@@ -28,9 +28,9 @@ def _badge(ok: bool | None, label: str) -> str:
 async def _main(args: argparse.Namespace) -> int:
     s = get_settings()
     if not s.keys_configured:
-        print("Missing API keys: set GROQ_API_KEY and TAVILY_API_KEY in .env", file=sys.stderr)
+        print("Missing API keys: set OPENROUTER_API_KEY or NVIDIA_API_KEY, and TAVILY_API_KEY, in .env", file=sys.stderr)
         return 2
-    llm = GroqClient(s.groq_api_key, s.llm_model, s.stt_model, fallback_models=s.fallback_models)
+    llm = ChatClient(s.providers())
     search = TavilyClient(s.tavily_api_key)
     try:
         if args.extract:

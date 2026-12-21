@@ -4,8 +4,8 @@ import json
 import httpx
 import pytest
 from app.clients.base import LLMOutputError, SearchResult
-from app.clients.groq_client import GroqClient
 from app.clients.http import ExternalAPIError, request_with_retry
+from app.clients.llm_client import ChatClient, Provider, parse_json
 from app.models import ExtractedClaims
 from app.pipeline.check import check_claim
 from app.pipeline.extract import extract_claims
@@ -85,7 +85,7 @@ async def _noop():
 
 def test_non_retryable_error_does_not_leak_key():
     async def go():
-        client = GroqClient("sk-secret", "m", "w", http=_client(lambda r: httpx.Response(401, text="bad key")))
+        client = ChatClient([Provider("P", "https://p.test", "sk-secret", ["m"])], http=_client(lambda r: httpx.Response(401, text="bad key")))
         await client.chat_json("s", "u", ExtractedClaims)
 
     with pytest.raises(ExternalAPIError) as exc:
@@ -101,7 +101,7 @@ def test_invalid_json_retried_once_then_error():
         return httpx.Response(200, json={"choices": [{"message": {"content": '{"claims": "nope"}'}}]})
 
     async def go():
-        await GroqClient("k", "m", "w", http=_client(handler)).chat_json("s", "u", ExtractedClaims)
+        await ChatClient([Provider("P", "https://p.test", "k", ["m"])], http=_client(handler)).chat_json("s", "u", ExtractedClaims)
 
     with pytest.raises(LLMOutputError):
         asyncio.run(go())
@@ -119,9 +119,58 @@ def test_quota_429_falls_back_to_next_model_and_remembers():
         return httpx.Response(200, json={"choices": [{"message": {"content": '{"claims": []}'}}]})
 
     async def go():
-        c = GroqClient("k", "big", "w", http=_client(handler), fallback_models=["small"])
+        c = ChatClient([Provider("P", "https://p.test", "k", ["big", "small"])], http=_client(handler))
         await c.chat_json("s", "u", ExtractedClaims)
         await c.chat_json("s", "u", ExtractedClaims)
 
     asyncio.run(go())
     assert seen == ["big", "small", "small"]
+
+
+def test_falls_back_from_openrouter_to_nvidia_and_skips_unkeyed_providers():
+    seen = []
+
+    def handler(req):
+        seen.append((req.url.host, json.loads(req.content)["model"]))
+        if req.url.host == "or.test":
+            return httpx.Response(402, json={"error": "no credits"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"claims": []}'}}]})
+
+    async def go():
+        c = ChatClient([Provider("OpenRouter", "https://or.test", "k1", ["a", "b"]),
+                        Provider("Unkeyed", "https://none.test", "", ["x"]),
+                        Provider("NVIDIA", "https://nv.test", "k2", ["n"])], http=_client(handler))
+        await c.chat_json("s", "u", ExtractedClaims)
+        assert c.last_model == "NVIDIA: n"
+
+    asyncio.run(go())
+    assert seen == [("or.test", "a"), ("or.test", "b"), ("nv.test", "n")]
+
+
+def test_model_without_json_mode_is_asked_again_in_plain_text():
+    bodies = []
+
+    def handler(req):
+        body = json.loads(req.content)
+        bodies.append("response_format" in body)
+        if "response_format" in body:
+            return httpx.Response(400, text='{"error": "response_format is not supported"}')
+        return httpx.Response(200, json={"choices": [{"message": {"content": '<think>hmm</think>```json\n{"claims": []}\n```'}}]})
+
+    async def go():
+        c = ChatClient([Provider("P", "https://p.test", "k", ["m"])], http=_client(handler))
+        await c.chat_json("s", "u", ExtractedClaims)
+        await c.chat_json("s", "u", ExtractedClaims)  # remembered: no second 400
+
+    asyncio.run(go())
+    assert bodies == [True, False, False]
+
+
+def test_parse_json_tolerates_wrappers():
+    assert parse_json('Sure! {"a": 1} hope that helps') == {"a": 1}
+    assert parse_json("<think>x</think>\n{\"a\": 2}") == {"a": 2}
+
+
+def test_no_provider_configured_is_a_clear_error():
+    with pytest.raises(ExternalAPIError, match="no AI provider configured"):
+        asyncio.run(ChatClient([Provider("P", "https://p.test", "", ["m"])]).chat_json("s", "u", ExtractedClaims))

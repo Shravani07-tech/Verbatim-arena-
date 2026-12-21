@@ -106,6 +106,7 @@ export default function Home() {
 
   const ready = !busy && !recording && (mode === "paste" ? text.trim().length >= 10 : mode === "link" ? /^https?:\/\/\S+\.\S+/.test(link.trim()) : !!file);
   const keysMissing = health && !health.keys_configured;
+  const noSpeech = !!health && !health.speech_configured;
 
   return (
     <div>
@@ -162,7 +163,7 @@ export default function Home() {
           <div className="min-w-0 space-y-4">
             {(keysMissing || healthErr) && (
               <p className="border-l-2 border-bad pl-4 text-sm text-bad">
-                {healthErr || "The API keys are missing. Add GROQ_API_KEY and TAVILY_API_KEY to .env, then restart the API."}
+                {healthErr || "The API keys are missing. Add OPENROUTER_API_KEY or NVIDIA_API_KEY, and TAVILY_API_KEY, to .env, then restart the API."}
               </p>
             )}
             <div role="tablist" aria-label="Input type" className="inline-flex rounded-lg bg-paper p-1 ring-1 ring-line">
@@ -208,7 +209,7 @@ export default function Home() {
                 />
               </label>
             )}
-            {mode === "upload" && (
+            {mode === "upload" && !noSpeech && (
               <label className="flex flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line-strong bg-paper/60 py-12 cursor-pointer hover:border-ink">
                 <span className="text-[15px] font-medium">{file ? file.name : "Choose an audio or video file"}</span>
                 <span className="text-sm text-muted">MP3, WAV, M4A, WebM or OGG, up to 25 MB</span>
@@ -232,7 +233,13 @@ export default function Home() {
                 </span>
               </label>
             )}
-            {mode === "record" && (
+            {noSpeech && (mode === "upload" || mode === "record") && (
+              <p className="rounded-md border border-line-strong bg-paper/60 px-6 py-8 text-sm text-soft">
+                Audio can&apos;t be checked on this server because speech-to-text isn&apos;t set up. Paste a transcript or a
+                link instead.
+              </p>
+            )}
+            {mode === "record" && !noSpeech && (
               <div className="flex items-center gap-5 rounded-md border border-line-strong bg-paper/60 px-6 py-8">
                 <button
                   onClick={recording ? stopRecording : startRecording}
@@ -271,7 +278,8 @@ export default function Home() {
               </button>
               {health && (
                 <span className="text-xs text-muted">
-                  Uses {health.llm_model.replace(/^.*\//, "")} for judging, Whisper for speech and Tavily for search.
+                  Judged by {health.llm_model.replace(/^.*\//, "")} on {health.llm_providers.join(", then ")}
+                  {health.speech_configured ? `, ${health.stt_model} for speech` : ""} and Tavily for search.
                 </span>
               )}
             </div>

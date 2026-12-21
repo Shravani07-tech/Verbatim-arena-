@@ -67,7 +67,8 @@ def test_audio_upload_validation(client):
 
 def test_missing_keys_gives_clear_error(client, monkeypatch):
     app.state.skip_key_check = False
-    monkeypatch.setenv("GROQ_API_KEY", "")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "")
+    monkeypatch.setenv("NVIDIA_API_KEY", "")
     sid = client.post("/sessions", json={}).json()["id"]
     r = client.post(f"/sessions/{sid}/transcript", json={"text": "Mars has two moons, as we all know."})
     assert r.status_code == 503 and "API keys missing" in r.json()["detail"]
@@ -102,3 +103,15 @@ def test_live_rules(client):
 def test_whisper_silence_phrases_are_dropped():
     from app.pipeline.run import _is_noise
     assert _is_noise(" Thank you. ") and _is_noise("you") and not _is_noise("Mars has two moons.")
+
+
+def test_audio_needs_speech_to_text(client, monkeypatch):
+    app.state.skip_key_check = False
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.setenv("TAVILY_API_KEY", "k")
+    monkeypatch.setenv("STT_BASE_URL", "")
+    sid = client.post("/sessions", json={}).json()["id"]
+    r = client.post(f"/sessions/{sid}/audio", files={"file": ("a.webm", b"x", "audio/webm")})
+    assert r.status_code == 503 and "Speech-to-text" in r.json()["detail"]
+    r = client.post(f"/sessions/{sid}/live/chunk", files={"file": ("a.webm", b"x", "audio/webm")})
+    assert r.status_code == 503
