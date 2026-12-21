@@ -35,6 +35,19 @@ class Existence:
     span: tuple[int, int] | None  # offsets in the ORIGINAL source text
 
 
+def _find_whole_words(hay: str, needle: str) -> int:
+    """First occurrence that does not start or end inside a word ("possible" must not match "impossible")."""
+    idx = hay.find(needle)
+    while idx >= 0:
+        end = idx + len(needle)
+        starts_ok = idx == 0 or not (hay[idx - 1].isalnum() and needle[0].isalnum())
+        ends_ok = end == len(hay) or not (hay[end].isalnum() and needle[-1].isalnum())
+        if starts_ok and ends_ok:
+            return idx
+        idx = hay.find(needle, idx + 1)
+    return -1
+
+
 def find_quote(quote: str, source_text: str) -> Existence:
     """Locate the quote in the source. Tiers, strictest first:
 
@@ -49,14 +62,14 @@ def find_quote(quote: str, source_text: str) -> Existence:
     if not needle or not hay:
         return Existence("none", 0.0, None)
 
-    idx = hay.find(needle)
+    idx = _find_whole_words(hay, needle)
     if idx >= 0:
         return Existence("exact", 100.0, to_original_span(hay_map, idx, idx + len(needle)))
 
     loose_hay, loose_map = loosen_with_map(hay, hay_map)
     loose_needle, _ = loosen_with_map(needle, list(range(len(needle))))
     if loose_needle:
-        idx = loose_hay.find(loose_needle)
+        idx = _find_whole_words(loose_hay, loose_needle)
         if idx >= 0:
             return Existence("loose", 100.0, to_original_span(loose_map, idx, idx + len(loose_needle)))
 

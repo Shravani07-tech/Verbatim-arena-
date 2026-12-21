@@ -99,4 +99,10 @@ def test_fuzzy_span_snaps_to_whole_words_and_sentences():
     text = "Earlier growth challenges as real GDP grew by 8.2 percent in FY 24, beating forecasts. From then on it slowed."
     r = find_quote("challenges as real GDP grew by 8.2 percent in FY 24 beating forecast.", text)
     s, e = r.span
-    assert text[s:e].startswith("challenges") and text[s:e].endswith("forecasts.")
+    assert text[s:e].startswith("challenges") and text[s:e].endswith("forecasts")
+
+
+def test_exact_match_never_starts_or_ends_inside_a_word():
+    text = "Seeing the wall from orbit is impossible to see without a lens for most astronauts."
+    r = find_quote("possible to see without a lens for most astronauts.", text)
+    assert r.match_type != "exact" and r.match_type != "loose"
