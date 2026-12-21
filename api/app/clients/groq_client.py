@@ -21,6 +21,17 @@ class GroqClient:
         self.stt_model = stt_model
         self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0))
 
+    def _chat_body(self, messages: list[dict[str, str]], temperature: float) -> dict[str, object]:
+        body: dict[str, object] = {
+            "model": self.llm_model,
+            "messages": messages,
+            "temperature": temperature,
+            "response_format": {"type": "json_object"},
+        }
+        if "gpt-oss" in self.llm_model:
+            body["reasoning_effort"] = "low"  # reasoning models: keep latency low for live use
+        return body
+
     async def chat_json(self, system: str, user: str, schema: type[T], *, temperature: float = 0.1) -> T:
         """One JSON-mode call, validated. Invalid output is retried once, then raises."""
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
@@ -37,12 +48,7 @@ class GroqClient:
                 f"{BASE_URL}/chat/completions",
                 service="Groq chat",
                 headers=self._headers,
-                json={
-                    "model": self.llm_model,
-                    "messages": messages,
-                    "temperature": temperature,
-                    "response_format": {"type": "json_object"},
-                },
+                json=self._chat_body(messages, temperature),
             )
             content = resp.json()["choices"][0]["message"]["content"] or ""
             try:

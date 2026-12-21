@@ -93,3 +93,10 @@ def test_existence_mode_skips_relevance_checks():
 def test_never_upgrade_rule(verdict, quote, claim):
     r = gate(j(verdict=verdict, quote=quote), SOURCES, claim)
     assert r.final_verdict in (verdict, "UNVERIFIABLE")
+
+
+def test_fuzzy_span_snaps_to_whole_words_and_sentences():
+    text = "Earlier growth challenges as real GDP grew by 8.2 percent in FY 24, beating forecasts. From then on it slowed."
+    r = find_quote("challenges as real GDP grew by 8.2 percent in FY 24 beating forecast.", text)
+    s, e = r.span
+    assert text[s:e].startswith("challenges") and text[s:e].endswith("forecasts.")

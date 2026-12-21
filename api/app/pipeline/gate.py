@@ -65,12 +65,34 @@ def find_quote(quote: str, source_text: str) -> Existence:
         return Existence("none", 0.0, None)
     score = float(al.score)
     if score >= FUZZY_THRESHOLD and al.dest_end > al.dest_start:
-        matched = hay[al.dest_start : al.dest_end]
+        start, end = _snap(hay, al.dest_start, al.dest_end)
+        matched = hay[start:end]
         same_digits = _DIGITS.findall(matched) == _DIGITS.findall(needle)
         same_negation = negation_count(matched) == negation_count(needle)
-        if same_digits and same_negation:
-            return Existence("fuzzy", score, to_original_span(hay_map, al.dest_start, al.dest_end))
+        if end > start and same_digits and same_negation:
+            return Existence("fuzzy", score, to_original_span(hay_map, start, end))
     return Existence("none", score, None)
+
+
+def _snap(hay: str, start: int, end: int) -> tuple[int, int]:
+    """Snap a fuzzy alignment to readable edges: whole words, no stray punctuation or sentence tails."""
+    # drop a leading ". " left over from the previous sentence
+    while start < end and not hay[start].isalnum() and hay[start] not in "\"'":
+        start += 1
+    # drop a short tail after the sentence end: "... 3 km away. Fro" -> "... 3 km away."
+    tail = hay[start:end]
+    for i in range(len(tail) - 1, max(len(tail) - 8, 0) - 1, -1):
+        if tail[i] in ".!?" and (i + 1 >= len(tail) or tail[i + 1] == " "):
+            end = start + i + 1
+            break
+    # never cut inside a word
+    while start > 0 and hay[start - 1].isalnum() and hay[start].isalnum():
+        start -= 1
+    while end < len(hay) and hay[end - 1].isalnum() and hay[end].isalnum():
+        end += 1
+    while end > start and hay[end - 1] == " ":
+        end -= 1
+    return start, end
 
 
 def decide(model: Verdict, num: NumCheck, entity: bool | None) -> tuple[Verdict, Relevance | None, str]:

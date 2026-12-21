@@ -27,7 +27,7 @@ def get_settings() -> Settings:
     return Settings(
         groq_api_key=os.getenv("GROQ_API_KEY", "").strip(),
         tavily_api_key=os.getenv("TAVILY_API_KEY", "").strip(),
-        llm_model=os.getenv("GROQ_LLM_MODEL", "llama-3.3-70b-versatile"),
+        llm_model=os.getenv("GROQ_LLM_MODEL", "openai/gpt-oss-120b"),
         stt_model=os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo"),
         database_path=os.getenv("DATABASE_PATH", "./data/verbatim.db"),
     )
