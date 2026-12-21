@@ -80,3 +80,15 @@ def test_row7_entity_fail_downgrades_any_verdict():
 def test_decide_never_upgrades(model, num, ent):
     final, _, _ = decide(model, num, ent)
     assert final in (model, "UNVERIFIABLE")
+
+
+def test_row5_exception_denial_that_repeats_the_figure_stays_contradicted():
+    text = "The Berlin Wall was built in 1961 and fell in 1989. There is no evidence that humans use only 10% of their brains."
+    src = {"S1": Source(sid="S1", url="u", title="History", raw_text=text)}
+    r = gate(Judgment(verdict="CONTRADICTED", source_id="S1", quote="The Berlin Wall was built in 1961 and fell in 1989."),
+             src, "The Berlin Wall was built in 1989.")
+    assert r.final_verdict == "CONTRADICTED" and r.num_check == "match"
+    r = gate(Judgment(verdict="CONTRADICTED", source_id="S1",
+                      quote="There is no evidence that humans use only 10% of their brains."),
+             src, "Humans use only 10% of their brains.")
+    assert r.final_verdict == "CONTRADICTED"

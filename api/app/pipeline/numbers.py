@@ -132,3 +132,13 @@ def number_check(claim: str, evidence: str, context: str = "") -> Literal["match
     if "absent" in statuses:
         return "absent"
     return "match"
+
+
+def has_conflicting_number(claim: str, evidence: str) -> bool:
+    """True if the evidence states a same-kind figure that differs from every claimed one of that kind."""
+    claimed = extract_numbers(claim)
+    return any(
+        comparable(x, y) and not any(same(c, y) for c in claimed if comparable(c, y))
+        for y in extract_numbers(evidence)
+        for x in claimed
+    )

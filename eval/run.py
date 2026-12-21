@@ -38,7 +38,8 @@ from app.pipeline.retrieve import to_sources
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "cache"
 MODES = {"A": "Baseline (judge only)", "B": "+ Existence check", "C": "VerbatimAI (full gate)"}
-CONCURRENCY = 2
+CONCURRENCY = 1
+RATE_LIMIT_RETRIES = 4  # extra attempts for a claim after an API error (free tiers rate-limit)
 
 
 @dataclass
@@ -125,16 +126,21 @@ def score_modes(claim: str, j: Judgment, sources: dict[str, Source]) -> dict[str
 
 async def run_one(row: Row, llm: GroqClient, search: TavilyClient, fresh: bool, sem: asyncio.Semaphore) -> None:
     async with sem:
-        try:
-            sources, ms_s = await get_sources(row.claim, search, fresh)
-            j, ms_j = await get_judgment(row.claim, sources, llm, fresh)
-            row.judgment = j.model_dump()
-            row.latency_ms = ms_s + ms_j
-            row.modes = score_modes(row.claim, j, sources)
-            print(f"  {row.id:4} {row.label:13} A={row.modes['A']['final']:13} C={row.modes['C']['final']:13} {row.claim[:60]}")
-        except Exception as exc:  # noqa: BLE001 - reported, never guessed
-            row.error = f"{type(exc).__name__}: {exc}"[:200]
-            print(f"  {row.id:4} ERROR {row.error}")
+        for attempt in range(RATE_LIMIT_RETRIES + 1):
+            try:
+                sources, ms_s = await get_sources(row.claim, search, fresh)
+                j, ms_j = await get_judgment(row.claim, sources, llm, fresh)
+                row.judgment = j.model_dump()
+                row.latency_ms = ms_s + ms_j
+                row.modes = score_modes(row.claim, j, sources)
+                row.error = ""
+                print(f"  {row.id:4} {row.label:13} A={row.modes['A']['final']:13} C={row.modes['C']['final']:13} {row.claim[:60]}", flush=True)
+                return
+            except Exception as exc:  # noqa: BLE001 - reported, never guessed
+                row.error = f"{type(exc).__name__}: {exc}"[:200]
+                print(f"  {row.id:4} ERROR (attempt {attempt + 1}) {row.error}", flush=True)
+                if attempt < RATE_LIMIT_RETRIES:
+                    await asyncio.sleep(30)
 
 
 def metrics(rows: list[Row], mode: str) -> dict[str, float | int]:

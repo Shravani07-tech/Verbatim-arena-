@@ -18,7 +18,7 @@ from rapidfuzz import fuzz
 from app.models import GateResult, Judgment, MatchType, NumCheck, Relevance, Source, Verdict
 from app.pipeline.entity import entity_check
 from app.pipeline.normalize import loosen_with_map, negation_count, normalize_with_map, to_original_span
-from app.pipeline.numbers import number_check
+from app.pipeline.numbers import has_conflicting_number, number_check
 
 MIN_QUOTE_CHARS = 25
 FUZZY_THRESHOLD = 95.0
@@ -108,7 +108,9 @@ def _snap(hay: str, start: int, end: int) -> tuple[int, int]:
     return start, end
 
 
-def decide(model: Verdict, num: NumCheck, entity: bool | None) -> tuple[Verdict, Relevance | None, str]:
+def decide(
+    model: Verdict, num: NumCheck, entity: bool | None, counter_evidence: bool = False
+) -> tuple[Verdict, Relevance | None, str]:
     """Section 7b decision table, applied after the existence check passed.
 
     Precedence is fixed: entity anchor first, then numbers.
@@ -124,6 +126,11 @@ def decide(model: Verdict, num: NumCheck, entity: bool | None) -> tuple[Verdict,
         return "SUPPORTED", relevance, "all checks passed"
     if model == "CONTRADICTED":
         if num == "match":
+            # A denial often repeats the claimed figure ("built in 1961 ... fell in 1989",
+            # "no evidence we use only 10%"). Keep it only if the quote also states a different
+            # same-kind figure or negates; otherwise the quote simply agrees with the claim.
+            if counter_evidence:
+                return "CONTRADICTED", "LLM-judged", "quote repeats the claimed figure but denies or replaces it"
             return "UNVERIFIABLE", None, "quote agrees with the claim's numbers"
         if num == "mismatch":
             return "CONTRADICTED", "code-checked", "all checks passed"
@@ -173,7 +180,8 @@ def gate(judgment: Judgment, sources: dict[str, Source], claim: str, mode: GateM
     context = src.raw_text[max(0, start - CONTEXT_CHARS) : end + CONTEXT_CHARS]
     num = number_check(claim, evidence, context)
     ent = entity_check(claim, evidence, src.title)
-    final, relevance, reason = decide(model, num, ent)
+    counter = has_conflicting_number(claim, evidence) or negation_count(normalize_with_map(evidence)[0]) > 0
+    final, relevance, reason = decide(model, num, ent, counter)
     assert not (model != final and final != "UNVERIFIABLE"), "gate must never upgrade or flip a verdict"
     return passed.model_copy(
         update={
