@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from app.config import get_settings
 from app.db import Database
 from app.events import EventBus
+from app.pipeline.arena import run_arena
 from app.pipeline.run import Deps, run_audio, run_transcript
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -130,6 +131,24 @@ async def post_audio(session_id: str, request: Request, file: UploadFile = File(
         raise HTTPException(400, "empty audio file")
     start_once(request, session_id, row, run_audio(deps(request), session_id, name, data))
     return {"status": "queued"}
+
+
+class ArenaIn(BaseModel):
+    topic: str = Field(min_length=5, max_length=200)
+    rounds: int = Field(default=2, ge=1, le=4)
+
+
+@app.post("/arena", status_code=201)
+async def start_arena(body: ArenaIn, request: Request) -> dict[str, str]:
+    """Two AI agents debate the topic; every sentence goes through the same gated pipeline."""
+    require_keys(request)
+    d = deps(request)
+    topic = body.topic.strip()
+    sid = d.db.create_session(f"Arena: {topic}", "arena", meta={"topic": topic, "rounds": body.rounds})
+    row = d.db.get_session_row(sid)
+    assert row is not None
+    start_once(request, sid, row, run_arena(d, sid, topic, body.rounds))
+    return {"id": sid}
 
 
 @app.get("/sessions/{session_id}/events")

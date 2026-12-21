@@ -56,6 +56,7 @@ export interface SessionView {
   source_type: string;
   status: string;
   error: string | null;
+  meta?: { topic?: string; rounds?: number };
   created_at: string;
   segments: Segment[];
   claims: ClaimView[];

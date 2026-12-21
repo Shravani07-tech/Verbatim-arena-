@@ -6,6 +6,7 @@ import { useLiveSession } from "@/lib/useSession";
 import type { ClaimView } from "@/lib/types";
 import { CheckBadges, VerdictBadge, wasDowngraded } from "./badges";
 import { EvidencePanel } from "./EvidencePanel";
+import { Scoreboard } from "./Scoreboard";
 
 function fmtTime(s: number | null) {
   if (s === null || s === undefined) return "";
@@ -91,6 +92,10 @@ export function LiveSession({ id }: { id: string }) {
 
       {error && (
         <div className="mb-4 rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad font-mono">{error}</div>
+      )}
+
+      {session?.source_type === "arena" && (
+        <Scoreboard claims={claims} topic={String(session.meta?.topic ?? "")} done={status === "done"} />
       )}
 
       <div className="grid lg:grid-cols-[1.1fr_1fr] gap-5 items-start">

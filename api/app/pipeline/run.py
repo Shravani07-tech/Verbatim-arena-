@@ -72,24 +72,28 @@ class SessionRunner:
                 db.set_claim_status(claim_id, "error", _err(exc))
             await self.emit_claim(claim_id, "verdict")
 
-    async def process_segments(self, segs: list[Seg]) -> None:
+    async def process_segment(self, idx: int, s: Seg, context: list[str]) -> None:
+        """Store one segment, extract its claims, and start checking them (checks run in the background)."""
         db, bus = self.d.db, self.d.bus
+        seg = db.add_segment(self.sid, idx, s.text, s.start_s, s.end_s, s.speaker)
+        await bus.emit(self.sid, "segment", seg)
+        try:
+            claims = await extract_claims(s.text, context, self.d.llm, speaker=s.speaker)
+        except Exception as exc:  # noqa: BLE001
+            log.exception("extraction failed for segment %s", seg["id"])
+            await bus.emit(self.sid, "segment_error", {"segment_id": seg["id"], "error": _err(exc)})
+            claims = []
+        for c in claims:
+            cid = db.add_claim(self.sid, seg["id"], c.text, cache_key(c.text), c.type, c.speaker)
+            await self.emit_claim(cid)
+            if c.type == "factual":
+                self.tasks.append(asyncio.create_task(self.check(cid, c.text)))
+
+    async def process_segments(self, segs: list[Seg]) -> None:
         context: list[str] = []
         for idx, s in enumerate(segs):
-            seg = db.add_segment(self.sid, idx, s.text, s.start_s, s.end_s, s.speaker)
-            await bus.emit(self.sid, "segment", seg)
-            try:
-                claims = await extract_claims(s.text, context, self.d.llm, speaker=s.speaker)
-            except Exception as exc:  # noqa: BLE001
-                log.exception("extraction failed for segment %s", seg["id"])
-                await bus.emit(self.sid, "segment_error", {"segment_id": seg["id"], "error": _err(exc)})
-                claims = []
+            await self.process_segment(idx, s, context)
             context.append(s.text)
-            for c in claims:
-                cid = db.add_claim(self.sid, seg["id"], c.text, cache_key(c.text), c.type, c.speaker)
-                await self.emit_claim(cid)
-                if c.type == "factual":
-                    self.tasks.append(asyncio.create_task(self.check(cid, c.text)))
 
     async def finish(self) -> None:
         if self.tasks:

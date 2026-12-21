@@ -27,6 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
             <nav className="flex items-center gap-5 text-sm text-muted">
               <Link href="/" className="hover:text-fg">New check</Link>
+              <Link href="/arena" className="hover:text-fg">Arena</Link>
               <span className="hidden sm:inline font-mono text-xs text-muted/70">verdicts checked by code</span>
             </nav>
           </div>
