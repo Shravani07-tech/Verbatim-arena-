@@ -276,7 +276,7 @@ export default function Home() {
               >
                 {busy ? "Starting…" : "Check the claims"}
               </button>
-              {health && (
+              {health?.keys_configured && (
                 <span className="text-xs text-muted">
                   Judged by {health.llm_model.replace(/^.*\//, "")} on {health.llm_providers.join(", then ")}
                   {health.speech_configured ? `, ${health.stt_model} for speech` : ""} and Tavily for search.

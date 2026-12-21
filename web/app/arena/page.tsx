@@ -43,7 +43,7 @@ export default function ArenaPage() {
           Two AIs debate. Only sourced claims score.
         </h1>
         <p className="mt-5 text-lg text-soft leading-relaxed max-w-[32rem]">
-          One AI argues for the motion and one argues against it. Every factual sentence either says goes through the same
+          One AI argues for the motion and one argues against it. Every factual sentence either side says goes through the same
           checks as a human transcript. The winner is the side that stayed closest to its sources, not the one that sounded
           most convincing.
         </p>
@@ -105,7 +105,7 @@ export default function ArenaPage() {
                 </button>
               ))}
             </div>
-            <span className="text-sm text-muted">In each round, the side for speaks first, then the side against replies.</span>
+            <span className="text-sm text-muted">In each round, the side for the motion speaks first, then the side against replies.</span>
           </div>
         </fieldset>
         {error && <p className="border-l-2 border-bad pl-4 text-sm text-bad">{error}</p>}
