@@ -6,6 +6,8 @@ import { useLiveSession } from "@/lib/useSession";
 import type { ClaimView } from "@/lib/types";
 import { CheckBadges, VerdictBadge, ruleFor, wasDowngraded } from "./badges";
 import { EvidencePanel } from "./EvidencePanel";
+import { CopyLink } from "./CopyLink";
+import { LiveRecorder } from "./LiveRecorder";
 import { Scoreboard } from "./Scoreboard";
 
 function fmtTime(s: number | null) {
@@ -20,11 +22,13 @@ const STATUS_LABEL: Record<string, string> = {
   queued: "Queued",
   transcribing: "Transcribing the audio",
   running: "Checking claims live",
+  live: "Listening live",
+  reading: "Reading the page",
   done: "Finished",
   error: "Stopped with an error",
 };
 
-export function LiveSession({ id }: { id: string }) {
+export function LiveSession({ id, listen = false }: { id: string; listen?: boolean }) {
   const { session, segments, claims, status, error, connected } = useLiveSession(id);
   const [selected, setSelected] = useState<string | null>(null);
   const evidenceRef = useRef<HTMLElement | null>(null);
@@ -58,7 +62,17 @@ export function LiveSession({ id }: { id: string }) {
 
   const live = !["done", "error"].includes(status);
   const isArena = session?.source_type === "arena";
-  const kind = isArena ? "AI debate" : session?.source_type === "audio" ? "Audio" : "Transcript";
+  const kind = isArena
+    ? "AI debate"
+    : session?.source_type === "audio"
+      ? "Audio"
+      : session?.source_type === "live" || listen
+        ? "Live microphone"
+        : session?.source_type === "link"
+          ? session.meta?.kind === "youtube"
+            ? "YouTube captions"
+            : "Article"
+          : "Transcript";
 
   if (!session && error)
     return (
@@ -92,13 +106,29 @@ export function LiveSession({ id }: { id: string }) {
           <h1 className="mt-2 text-[28px] sm:text-[34px] font-semibold tracking-tight leading-[1.15] text-balance">
             {isArena ? String(session?.meta?.topic ?? session?.title) : (session?.title ?? "Loading…")}
           </h1>
+          {typeof session?.meta?.url === "string" && (
+            <a href={session.meta.url} target="_blank" rel="noreferrer" className="mt-1 block truncate text-sm text-muted hover:text-live">
+              {String(session.meta.page_title || session.meta.url)}
+            </a>
+          )}
+          {typeof session?.meta?.claim_limit === "number" && (
+            <p className="mt-1 text-sm text-soft">
+              Checked the first {session.meta.claim_limit} factual claims on the page, to stay within the free AI quota.
+            </p>
+          )}
         </div>
-        <Link
-          href={`/session/${id}/report`}
-          className="no-print shrink-0 rounded-md border border-line-strong bg-sheet px-4 py-2 text-sm font-medium hover:border-ink"
-        >
-          Open report
-        </Link>
+        <div className="no-print flex shrink-0 gap-2">
+          <CopyLink
+            path={`/session/${id}/report`}
+            className="rounded-md border border-line-strong bg-sheet px-4 py-2 text-sm font-medium hover:border-ink"
+          />
+          <Link
+            href={`/session/${id}/report`}
+            className="rounded-md border border-line-strong bg-sheet px-4 py-2 text-sm font-medium hover:border-ink"
+          >
+            Open report
+          </Link>
+        </div>
       </header>
 
       <dl className="flex flex-wrap gap-x-8 gap-y-3 py-5 text-sm">
@@ -124,6 +154,8 @@ export function LiveSession({ id }: { id: string }) {
 
       {error && <p className="mb-5 border-l-2 border-bad pl-4 text-sm text-bad">{error}</p>}
 
+      {listen && ["created", "live", "loading"].includes(status) && <LiveRecorder id={id} />}
+
       {isArena && <Scoreboard claims={claims} done={status === "done"} />}
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 items-start">
@@ -134,7 +166,13 @@ export function LiveSession({ id }: { id: string }) {
           <div className="space-y-6">
             {segments.length === 0 && (
               <p className="rounded-lg border border-dashed border-line-strong px-6 py-10 text-center text-sm text-soft">
-                {status === "transcribing" ? "Transcribing the audio…" : "Waiting for the first part of the transcript…"}
+                {status === "transcribing"
+                  ? "Transcribing the audio…"
+                  : status === "reading"
+                    ? "Reading the page…"
+                  : listen || status === "live"
+                    ? "What you say will appear here, about ten seconds behind."
+                    : "Waiting for the first part of the transcript…"}
               </p>
             )}
             {segments.map((seg) => (

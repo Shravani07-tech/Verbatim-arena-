@@ -26,7 +26,33 @@ _NUM = r"(?P<num>\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
 _SCALES = r"(?P<scale>(?:\s*(?:thousand|million|billion|trillion|lakhs?|crores?|bn|mn|tn)\b)*)"
 _PCT = r"(?P<pct>\s*%|\s*per\s?cent\b|\s*pct\b)?"
 _MONEY_WORD = r"(?P<mw>\s*(?:dollars|rupees|euros|pounds)\b)?"
-NUM_RE = re.compile(rf"{_CUR}?(?<![\w.])(?<![A-Za-z]-){_NUM}(?![\d]){_SCALES}{_PCT}{_MONEY_WORD}", re.IGNORECASE)
+
+# Units, converted to one base per dimension before comparing ("299,792 km/s" == "299,792,458 m/s").
+# Longest spellings first so "km/s" wins over "km".
+_PER_S = r"(?:/\s?s(?:ec)?|\s?per\s?second|ps)"
+_PER_H = r"(?:/\s?h(?:r|our)?|\s?per\s?hour|ph)"
+UNITS: list[tuple[str, str, float]] = [
+    (rf"(?:km|kilomet(?:er|re)s?){_PER_S}", "speed", 1000.0),
+    (rf"(?:m|met(?:er|re)s?){_PER_S}", "speed", 1.0),
+    (rf"(?:km|kilomet(?:er|re)s?){_PER_H}|kmph", "speed", 1000 / 3600),
+    (rf"(?:mi|miles?){_PER_H}|mph", "speed", 1609.344 / 3600),
+    (r"km|kilomet(?:er|re)s?", "length", 1000.0),
+    (r"cm|centimet(?:er|re)s?", "length", 0.01),
+    (r"mm|millimet(?:er|re)s?", "length", 0.001),
+    (r"met(?:er|re)s?|m", "length", 1.0),
+    (r"mi|miles?", "length", 1609.344),
+    (r"ft|feet|foot", "length", 0.3048),
+    (r"kg|kilo(?:gram)?s?", "mass", 1000.0),
+    (r"g|grams?", "mass", 1.0),
+    (r"tonnes?|metric\s+tons?", "mass", 1e6),
+    (r"lbs?|pounds?", "mass", 453.59237),
+    (r"(?:\u00b0\s?|degrees?\s+)c(?:elsius)?", "tempC", 1.0),
+    (r"(?:\u00b0\s?|degrees?\s+)f(?:ahrenheit)?", "tempF", 1.0),
+    (r"km2|sq(?:uare)?\.?\s?(?:km|kilomet(?:er|re)s?)", "area", 1e6),
+]
+_UNIT = r"(?P<unit>\s*(?:" + "|".join(f"(?:{u})" for u, _, _ in UNITS) + r")(?![A-Za-z0-9]))?"
+_UNIT_RES = [(re.compile(rf"\s*(?:{u})$", re.IGNORECASE), dim, f) for u, dim, f in UNITS]
+NUM_RE = re.compile(rf"{_CUR}?(?<![\w.])(?<![A-Za-z]-){_NUM}(?![\d]){_SCALES}{_PCT}{_MONEY_WORD}{_UNIT}", re.IGNORECASE)
 
 # FY24, FY 2023-24, FY2024 -> the fiscal year's end year
 FY_RE = re.compile(r"\bFY\s?'?(\d{4}|\d{2})(?:\s?[-/]\s?(\d{2,4}))?\b", re.IGNORECASE)
@@ -41,6 +67,26 @@ class Num:
     decimals: int = 0
     scale: float = 1.0
     raw: str = ""
+    dim: str = ""  # physical dimension after unit conversion ("length", "speed", ...); "" if no unit
+    factor: float = 1.0  # multiply value by this for base units
+
+
+def _unit(text: str) -> tuple[str, float]:
+    for rx, dim, f in _UNIT_RES:
+        if rx.fullmatch(text):
+            return dim, f
+    return "", 1.0
+
+
+def base(n: Num) -> float:
+    """Value in the dimension's base unit. Temperatures go to Celsius."""
+    if n.dim == "tempF":
+        return (n.value - 32) * 5 / 9
+    return n.value * n.factor
+
+
+def _dim(n: Num) -> str:
+    return "temp" if n.dim in ("tempC", "tempF") else n.dim
 
 
 def _year(two_or_four: str) -> int:
@@ -82,12 +128,20 @@ def extract_numbers(text: str) -> list[Num]:
             kind = "year"
         else:
             kind = "plain"
-        found.append(Num(value, kind, decimals, scale, m.group(0).strip()))
+        unit = (m.group("unit") or "").strip()
+        if kind == "money" and unit.lower() == "m":  # "$5m" is five million, not five metres
+            value, scale, dim, factor = value * 1e6, scale * 1e6, "", 1.0
+        else:
+            dim, factor = _unit(unit) if unit and kind == "plain" else ("", 1.0)
+        found.append(Num(value, kind, decimals, scale, m.group(0).strip(), dim, factor))
     return found
 
 
 def comparable(a: Num, b: Num) -> bool:
-    """Same kind of number. Money and plain numbers compare ("$12 billion" vs "12 billion")."""
+    """Same kind of number. Money and plain numbers compare ("$12 billion" vs "12 billion").
+    Two numbers with units compare only if the units measure the same thing (a length never matches a speed)."""
+    if a.dim and b.dim and _dim(a) != _dim(b):
+        return False
     return a.kind == b.kind or {a.kind, b.kind} == {"money", "plain"}
 
 
@@ -97,6 +151,12 @@ def same(claim_num: Num, ev_num: Num) -> bool:
         return False
     if a.kind == "year" or b.kind == "year":
         return a.value == b.value
+    if a.dim and b.dim:  # both have units: compare in base units, at 1% or the claim's precision
+        x, y = base(a), base(b)
+        if abs(x - y) <= 0.01 * max(abs(x), abs(y), 1e-9):
+            return True
+        step = a.scale * a.factor * 10 ** (-a.decimals)
+        return a.dim not in ("tempC", "tempF") and math.floor(x / step + 0.5) == math.floor(y / step + 0.5)
     if abs(a.value - b.value) <= 0.01 * max(abs(a.value), abs(b.value), 1e-9):
         return True
     # rounding: a claim of "1.4 billion" matches 1,428,627,663 at the claim's own precision

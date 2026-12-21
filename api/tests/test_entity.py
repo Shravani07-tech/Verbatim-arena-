@@ -42,3 +42,7 @@ def test_unrelated_evidence_fails_and_no_entities_skips():
 
 def test_units_are_not_entities():
     assert proper_nouns("Water boils at 90 degrees Celsius at sea level") == []
+
+
+def test_first_word_with_a_digit_is_a_name():
+    assert "Chandrayaan-3" in proper_nouns("Chandrayaan-3 landed near the Moon's south pole in August 2023.")

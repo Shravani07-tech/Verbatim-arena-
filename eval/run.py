@@ -77,12 +77,13 @@ async def get_sources(claim: str, search: TavilyClient, fresh: bool) -> tuple[di
     path = CACHE / f"search_{_key(claim)}.json"
     if path.exists() and not fresh:
         data = json.loads(path.read_text(encoding="utf-8"))
-        return to_sources([SearchResult.model_validate(r) for r in data["results"]]), data["ms"]
+        # search order, not credibility order: cached judgments cite sources by position (S1..S5)
+        return to_sources([SearchResult.model_validate(r) for r in data["results"]], rank=False), data["ms"]
     t0 = time.perf_counter()
     results = await search.search(claim)
     ms = int((time.perf_counter() - t0) * 1000)
     path.write_text(json.dumps({"claim": claim, "ms": ms, "results": [r.model_dump() for r in results]}), encoding="utf-8")
-    return to_sources(results), ms
+    return to_sources(results, rank=False), ms
 
 
 async def get_judgment(claim: str, sources: dict[str, Source], llm: GroqClient, fresh: bool) -> tuple[Judgment, int]:

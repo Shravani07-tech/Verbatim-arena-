@@ -26,6 +26,8 @@ class SearchResult(BaseModel):
 class SearchClient(Protocol):
     async def search(self, query: str, max_results: int = 5) -> list[SearchResult]: ...
 
+    async def extract(self, url: str) -> tuple[str, str]: ...
+
 
 class TranscriptPiece(BaseModel):
     start: float

@@ -71,3 +71,34 @@ def test_missing_keys_gives_clear_error(client, monkeypatch):
     sid = client.post("/sessions", json={}).json()["id"]
     r = client.post(f"/sessions/{sid}/transcript", json={"text": "Mars has two moons, as we all know."})
     assert r.status_code == 503 and "API keys missing" in r.json()["detail"]
+
+
+def test_live_chunks_build_one_session_in_order(client):
+    sid = client.post("/sessions", json={"title": "Live"}).json()["id"]
+    for i in range(2):
+        r = client.post(f"/sessions/{sid}/live/chunk", files={"file": (f"c{i}.webm", b"x" * 50, "audio/webm")},
+                        data={"offset_s": str(i * 10)})
+        assert r.status_code == 202
+    assert client.get(f"/sessions/{sid}").json()["status"] == "live"
+    assert client.post(f"/sessions/{sid}/live/finish").status_code == 202
+    body = wait_done(client, sid)
+    assert body["status"] == "done" and body["source_type"] == "live"
+    starts = [s["start_s"] for s in body["segments"]]
+    assert starts == sorted(starts) and starts[-1] >= 10  # second chunk shifted by its offset
+    assert any(c["verdict"] for c in body["claims"])
+
+
+def test_live_rules(client):
+    sid = client.post("/sessions", json={"title": "Live"}).json()["id"]
+    assert client.post(f"/sessions/{sid}/live/finish").status_code == 409  # never started
+    client.post(f"/sessions/{sid}/transcript", json={"text": "Mars has two moons. Done now."})
+    r = client.post(f"/sessions/{sid}/live/chunk", files={"file": ("c.webm", b"x", "audio/webm")})
+    assert r.status_code == 409  # a transcript session can't become live
+    sid2 = client.post("/sessions", json={"title": "Live"}).json()["id"]
+    r = client.post(f"/sessions/{sid2}/live/chunk", files={"file": ("c.txt", b"x", "text/plain")})
+    assert r.status_code == 415
+
+
+def test_whisper_silence_phrases_are_dropped():
+    from app.pipeline.run import _is_noise
+    assert _is_noise(" Thank you. ") and _is_noise("you") and not _is_noise("Mars has two moons.")

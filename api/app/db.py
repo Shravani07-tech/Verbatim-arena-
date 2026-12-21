@@ -9,7 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from app.models import GateResult, Judgment, Source
+from app.models import Corroboration, GateResult, Judgment, Source
+from app.pipeline.credibility import tier
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
@@ -24,7 +25,7 @@ CREATE TABLE IF NOT EXISTS sources (
 CREATE TABLE IF NOT EXISTS verdicts (
   claim_id TEXT PRIMARY KEY, model_verdict TEXT, final_verdict TEXT, source_sid TEXT, quote TEXT, evidence TEXT,
   explanation TEXT, gate_passed INT, match_type TEXT, score REAL, span_start INT, span_end INT, gate_reason TEXT,
-  num_check TEXT, entity_check INT, relevance TEXT, cached INT, latency_ms INT);
+  num_check TEXT, entity_check INT, relevance TEXT, cached INT, latency_ms INT, corroboration TEXT);
 CREATE TABLE IF NOT EXISTS claim_cache (norm_text TEXT PRIMARY KEY, claim_id TEXT, created_at TEXT);
 CREATE INDEX IF NOT EXISTS ix_segments_session ON segments(session_id, idx);
 CREATE INDEX IF NOT EXISTS ix_claims_session ON claims(session_id, created_at);
@@ -74,6 +75,9 @@ class Database:
         with self._lock:
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.executescript(SCHEMA)
+            cols = {r[1] for r in self._conn.execute("PRAGMA table_info(verdicts)")}
+            if "corroboration" not in cols:  # databases made before corroboration existed
+                self._conn.execute("ALTER TABLE verdicts ADD COLUMN corroboration TEXT")
 
     def _exec(self, sql: str, params: tuple[Any, ...] | dict[str, Any] = ()) -> None:
         with self._lock, self._conn:
@@ -97,7 +101,9 @@ class Database:
         return sid
 
     def set_session(self, session_id: str, *, status: str | None = None, source_type: str | None = None,
-                    error: str | None = None) -> None:
+                    error: str | None = None, meta: dict[str, Any] | None = None) -> None:
+        if meta is not None:
+            self._exec("UPDATE sessions SET meta=? WHERE id=?", (json.dumps(meta), session_id))
         if status:
             self._exec("UPDATE sessions SET status=? WHERE id=?", (status, session_id))
         if source_type:
@@ -161,11 +167,13 @@ class Database:
                      latency_ms: int) -> None:
         r = result
         self._exec(
-            "INSERT OR REPLACE INTO verdicts VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT OR REPLACE INTO verdicts (claim_id, model_verdict, final_verdict, source_sid, quote, evidence,"
+            " explanation, gate_passed, match_type, score, span_start, span_end, gate_reason, num_check, entity_check,"
+            " relevance, cached, latency_ms, corroboration) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (claim_id, r.model_verdict, r.final_verdict, r.source_sid, judgment.quote, r.evidence,
              judgment.explanation, int(r.gate_passed), r.match_type, r.score, r.span_start, r.span_end, r.reason,
              r.num_check, None if r.entity_check is None else int(r.entity_check), r.relevance, int(cached),
-             latency_ms),
+             latency_ms, json.dumps([c.model_dump() for c in r.corroboration])),
         )
         self.set_claim_status(claim_id, "done")
 
@@ -185,7 +193,8 @@ class Database:
                        gate_passed=bool(v["gate_passed"]), match_type=v["match_type"], score=v["score"] or 0.0,
                        source_sid=v["source_sid"] or "", span_start=v["span_start"], span_end=v["span_end"],
                        evidence=v["evidence"] or "", num_check=v["num_check"], entity_check=_bool(v["entity_check"]),
-                       relevance=v["relevance"], reason=v["gate_reason"] or "")
+                       relevance=v["relevance"], reason=v["gate_reason"] or "",
+                       corroboration=[Corroboration(**c) for c in json.loads(v["corroboration"] or "[]")])
         return j, g
 
     # views for the API ----------------------------------------------------------
@@ -207,13 +216,14 @@ class Database:
             "gate_passed": bool(v["gate_passed"]), "match_type": v["match_type"], "score": v["score"],
             "reason": v["gate_reason"], "num_check": v["num_check"], "entity_check": _bool(v["entity_check"]),
             "relevance": v["relevance"], "cached": bool(v["cached"]), "latency_ms": v["latency_ms"],
+            "corroboration": [c | {"tier": tier(c["url"])} for c in json.loads(v["corroboration"] or "[]")],
         }
         if v["source_sid"]:
             s = self._one("SELECT * FROM sources WHERE claim_id=? AND sid=?", (claim_id, v["source_sid"]))
             if s is not None:
                 text = s["raw_text"] or ""
                 a, b = v["span_start"], v["span_end"]
-                src: dict[str, Any] = {"sid": s["sid"], "url": s["url"], "title": s["title"]}
+                src: dict[str, Any] = {"sid": s["sid"], "url": s["url"], "title": s["title"], "tier": tier(s["url"])}
                 if a is not None and b is not None:
                     src |= {"before": prose_context(text[max(0, a - CONTEXT_CHARS):a], before=True),
                             "evidence": text[a:b],

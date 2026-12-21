@@ -105,3 +105,24 @@ def test_exact_match_never_starts_or_ends_inside_a_word():
     text = "Seeing the wall from orbit is impossible to see without a lens for most astronauts."
     r = find_quote("possible to see without a lens for most astronauts.", text)
     assert r.match_type != "exact" and r.match_type != "loose"
+
+
+def test_subject_named_in_the_neighbouring_sentence_counts():
+    text = ("Chandrayaan-3 was launched from Sriharikota in July 2023. "
+            "On 23 August 2023 the Vikram lander touched down softly near the lunar south pole. "
+            "The rover then explored the surface.")
+    src = {"S1": Source(sid="S1", url="u", title="Space news", raw_text=text)}
+    r = gate(Judgment(verdict="SUPPORTED", source_id="S1",
+                      quote="On 23 August 2023 the Vikram lander touched down softly near the lunar south pole."),
+             src, "Chandrayaan-3 landed near the Moon's south pole in August 2023.")
+    assert r.entity_check is True and r.final_verdict == "SUPPORTED"
+
+
+def test_subject_far_away_still_fails():
+    text = ("Chandrayaan-3 was launched in July 2023. " + "Filler sentence about something else. " * 30 +
+            "On 23 August 2023 the Vikram lander touched down softly near the lunar south pole.")
+    src = {"S1": Source(sid="S1", url="u", title="Space news", raw_text=text)}
+    r = gate(Judgment(verdict="SUPPORTED", source_id="S1",
+                      quote="On 23 August 2023 the Vikram lander touched down softly near the lunar south pole."),
+             src, "Chandrayaan-3 landed near the Moon's south pole in August 2023.")
+    assert r.entity_check is False and r.final_verdict == "UNVERIFIABLE"

@@ -8,7 +8,16 @@ from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
-from fastapi import FastAPI, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi import (
+    FastAPI,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -17,7 +26,8 @@ from app.config import get_settings
 from app.db import Database
 from app.events import EventBus
 from app.pipeline.arena import run_arena
-from app.pipeline.run import Deps, run_audio, run_transcript
+from app.pipeline.links import LinkError, check_url
+from app.pipeline.run import Deps, LiveRun, run_audio, run_link, run_transcript
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("verbatim")
@@ -41,6 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if not hasattr(app.state, "deps"):
         app.state.deps = build_deps()
     app.state.tasks = set()
+    app.state.live = {}
     yield
     for t in app.state.tasks:
         t.cancel()
@@ -122,16 +133,84 @@ async def post_transcript(session_id: str, body: TranscriptIn, request: Request)
 async def post_audio(session_id: str, request: Request, file: Annotated[UploadFile, File()]) -> dict[str, str]:
     require_keys(request)
     row = require_session(request, session_id)
-    name = (file.filename or "audio.webm").lower()
+    name, data = await read_audio(file, "audio.webm")
+    if not data:
+        raise HTTPException(400, "empty audio file")
+    start_once(request, session_id, row, run_audio(deps(request), session_id, name, data))
+    return {"status": "queued"}
+
+
+async def read_audio(file: UploadFile, default_name: str) -> tuple[str, bytes]:
+    name = (file.filename or default_name).lower()
     if not name.endswith(AUDIO_TYPES):
         raise HTTPException(415, f"unsupported audio type; use one of {', '.join(AUDIO_TYPES)}")
     data = await file.read(MAX_AUDIO_BYTES + 1)
     if len(data) > MAX_AUDIO_BYTES:
         raise HTTPException(413, "audio file is larger than 25 MB")
-    if not data:
-        raise HTTPException(400, "empty audio file")
-    start_once(request, session_id, row, run_audio(deps(request), session_id, name, data))
+    return name, data
+
+
+def run_in_background(request: Request, coro: Coroutine[Any, Any, None]) -> None:
+    task = asyncio.create_task(coro)
+    request.app.state.tasks.add(task)
+    task.add_done_callback(request.app.state.tasks.discard)
+
+
+class LinkIn(BaseModel):
+    url: str = Field(min_length=8, max_length=2000)
+
+
+@app.post("/sessions/{session_id}/link", status_code=202)
+async def post_link(session_id: str, body: LinkIn, request: Request) -> dict[str, str]:
+    """Check a news article or a YouTube video (from its captions)."""
+    require_keys(request)
+    row = require_session(request, session_id)
+    try:
+        url = check_url(body.url)
+    except LinkError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    start_once(request, session_id, row, run_link(deps(request), session_id, url))
     return {"status": "queued"}
+
+
+@app.post("/sessions/{session_id}/live/chunk", status_code=202)
+async def post_live_chunk(
+    session_id: str, request: Request, file: Annotated[UploadFile, File()],
+    offset_s: Annotated[float, Form(ge=0, le=6 * 3600)] = 0.0,
+) -> dict[str, str]:
+    """One short, complete audio file from a live recording. The first chunk starts the session."""
+    require_keys(request)
+    row = require_session(request, session_id)
+    live: dict[str, LiveRun] = request.app.state.live
+    if session_id not in live:
+        if row["status"] != "created":
+            raise HTTPException(409, f"session already {row['status']}")
+        deps(request).db.set_session(session_id, status="live", source_type="live")
+        live[session_id] = LiveRun(deps(request), session_id)
+        await deps(request).bus.emit(session_id, "status", {"status": "live"})
+    elif live[session_id].finished:
+        raise HTTPException(409, "live session already finished")
+    name, data = await read_audio(file, "chunk.webm")
+    if data:  # a silent or empty chunk is fine: nothing to check
+        run_in_background(request, live[session_id].add_chunk(name, data, offset_s))
+    return {"status": "live"}
+
+
+@app.post("/sessions/{session_id}/live/finish", status_code=202)
+async def finish_live(session_id: str, request: Request) -> dict[str, str]:
+    require_session(request, session_id)
+    run = request.app.state.live.get(session_id)
+    if run is None:
+        raise HTTPException(409, "session is not live")
+
+    async def done() -> None:
+        try:
+            await run.finish()
+        finally:
+            request.app.state.live.pop(session_id, None)
+
+    run_in_background(request, done())
+    return {"status": "finishing"}
 
 
 class ArenaIn(BaseModel):

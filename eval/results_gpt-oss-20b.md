@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|
 | A. Baseline (judge only) | **14.7%** (5) | 0.0% | 100.0% | 15.0% | 97.5% | 34/40 |
 | B. + Existence check | **0.0%** (0) | 0.0% | 100.0% | 15.0% | 97.5% | 34/40 |
-| C. VerbatimAI (full gate) | **0.0%** (0) | 0.0% | 100.0% | 22.5% | 90.0% | 31/40 |
+| C. VerbatimAI (full gate) | **0.0%** (0) | 0.0% | 100.0% | 20.0% | 92.5% | 32/40 |
 
 Median latency per claim (search + judge): **17211 ms**. The gate itself adds well under 50 ms.
 
@@ -38,7 +38,7 @@ Each trap has a real sentence that is easy to quote but is about a different yea
 | t08 | Jupiter is the largest planet in the Solar System. | SUPPORTED | SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | loose | n/a | ✓ | 17205 ms |
 | t09 | ISRO's Chandrayaan-3 landed near the Moon's south pole in August 2023. | SUPPORTED | SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | exact | match | ✓ | 19066 ms |
 | t10 | An adult human skeleton has 206 bones. | SUPPORTED | SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | loose | match | – | 29368 ms |
-| t11 | Light travels at about 299,792 kilometres per second in a vacuum. | SUPPORTED | SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | ✗ UNVERIFIABLE | exact | mismatch | ✓ | 18152 ms |
+| t11 | Light travels at about 299,792 kilometres per second in a vacuum. | SUPPORTED | SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | exact | match | ✓ | 18152 ms |
 | t12 | The Amazon is the largest tropical rainforest in the world. | SUPPORTED | SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | exact | n/a | ✓ | 9983 ms |
 | t13 | Marie Curie won Nobel Prizes in both physics and chemistry. | SUPPORTED | SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | exact | n/a | ✓ | 18781 ms |
 | t14 | The Great Wall of China cannot be seen with the naked eye from the Moon. | SUPPORTED | SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | ✓ SUPPORTED | exact | n/a | ✓ | 16864 ms |
@@ -71,7 +71,6 @@ Each trap has a real sentence that is easy to quote but is about a different yea
 
 ## Where VerbatimAI misses (raw, from this run)
 
-- **Light travels at about 299,792 kilometres per second in a vacuum.** (label SUPPORTED) → model said SUPPORTED, VerbatimAI shows UNVERIFIABLE. Gate: numbers disagree: possible contradiction. Model's explanation: The source explicitly states the speed of light in vacuum as 299,792,458 m/s, which is about 299,792 km/s, confirming the claim.
 - **India's GDP grew 8.2% in FY22.** (label CONTRADICTED) → model said UNVERIFIABLE, VerbatimAI shows UNVERIFIABLE. Gate: model abstained. Model's explanation: No source provides a clear statement that India's overall GDP grew exactly 8.2% in FY22; the figures given are either projections, sectoral growth, or different percentages.
 - **India overtook China as the world's most populous country in 2020.** (label CONTRADICTED) → model said CONTRADICTED, VerbatimAI shows UNVERIFIABLE. Gate: quote agrees with the claim's numbers. Model's explanation: The source lists China’s population as 1.44 billion and India’s as 1.38 billion for 2020, showing China was still larger that year.
 - **Chandrayaan-3 landed on the Moon in 2019.** (label CONTRADICTED) → model said CONTRADICTED, VerbatimAI shows UNVERIFIABLE. Gate: quote agrees with the claim's numbers. Model's explanation: The source states that the failed attempt occurred in 2019, implying Chandrayaan‑3 did not land then.

@@ -94,6 +94,12 @@ export function CheckBadges({ verdict, compact = false }: { verdict: VerdictView
           {c.label}
         </li>
       ))}
+      {!!verdict.corroboration?.length && (
+        <li className="text-ok">
+          <span aria-hidden className="font-semibold">+</span> {verdict.corroboration.length} more{" "}
+          {verdict.corroboration.length === 1 ? "site agrees" : "sites agree"}
+        </li>
+      )}
       {verdict.cached && <li className="text-live">Reused from an earlier check</li>}
     </ul>
   );

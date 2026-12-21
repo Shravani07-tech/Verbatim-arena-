@@ -34,10 +34,18 @@ export const api = {
   session: (id: string) => call<SessionView>(`/sessions/${id}`),
   createSession: (title: string) => call<{ id: string }>("/sessions", json({ title })),
   sendTranscript: (id: string, text: string) => call(`/sessions/${id}/transcript`, json({ text })),
+  sendLink: (id: string, url: string) => call(`/sessions/${id}/link`, json({ url })),
   sendAudio: (id: string, file: Blob, filename: string) => {
     const form = new FormData();
     form.append("file", file, filename);
     return call(`/sessions/${id}/audio`, { method: "POST", body: form });
   },
+  sendLiveChunk: (id: string, chunk: Blob, filename: string, offsetS: number) => {
+    const form = new FormData();
+    form.append("file", chunk, filename);
+    form.append("offset_s", String(offsetS));
+    return call(`/sessions/${id}/live/chunk`, { method: "POST", body: form });
+  },
+  finishLive: (id: string) => call(`/sessions/${id}/live/finish`, { method: "POST" }),
   eventsUrl: (id: string) => `${API_URL}/sessions/${id}/events`,
 };

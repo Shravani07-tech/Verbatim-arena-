@@ -1,6 +1,13 @@
 import { LiveSession } from "@/components/LiveSession";
 
-export default async function SessionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function SessionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ live?: string }>;
+}) {
   const { id } = await params;
-  return <LiveSession id={id} />;
+  const { live } = await searchParams;
+  return <LiveSession id={id} listen={live === "1"} />;
 }

@@ -72,7 +72,7 @@ def proper_nouns(claim: str) -> list[str]:
                 ents.append(w)
             continue
         if _is_cap(w):
-            if i == 0 and not had_pos:
+            if i == 0 and not had_pos and not re.search(r"\d", w):  # "Chandrayaan-3" is a name even first
                 nxt = toks[1][0] if len(toks) > 1 else ""
                 if not (_is_cap(nxt) and not is_acronym(nxt)):
                     first_word = w

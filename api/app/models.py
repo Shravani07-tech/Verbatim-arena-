@@ -38,6 +38,15 @@ class Judgment(BaseModel):
         return "" if v is None else v
 
 
+class Corroboration(BaseModel):
+    """A sentence from another website that code found backing the same verdict."""
+
+    sid: str
+    url: str
+    title: str = ""
+    sentence: str
+
+
 class GateResult(BaseModel):
     """The gate's decision plus every check it ran, for UI badges and the benchmark."""
 
@@ -54,6 +63,7 @@ class GateResult(BaseModel):
     entity_check: bool | None = None  # None = claim has no named entity, check skipped
     relevance: Relevance | None = None
     reason: str = ""
+    corroboration: list[Corroboration] = []  # other sites saying the same thing (never changes the verdict)
 
 
 class ExtractedClaim(BaseModel):

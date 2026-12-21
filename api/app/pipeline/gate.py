@@ -12,10 +12,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from typing import Literal
+from urllib.parse import urlparse
 
 from rapidfuzz import fuzz
 
 from app.models import (
+    Corroboration,
     GateResult,
     Judgment,
     MatchType,
@@ -25,6 +27,7 @@ from app.models import (
     Verdict,
 )
 from app.pipeline.entity import entity_check
+from app.pipeline.events import event_conflict
 from app.pipeline.normalize import (
     loosen_with_map,
     negation_count,
@@ -122,7 +125,7 @@ def _snap(hay: str, start: int, end: int) -> tuple[int, int]:
 
 
 def decide(
-    model: Verdict, num: NumCheck, entity: bool | None, counter_evidence: bool = False
+    model: Verdict, num: NumCheck, entity: bool | None, counter_evidence: bool = False, other_event: bool = False
 ) -> tuple[Verdict, Relevance | None, str]:
     """Section 7b decision table, applied after the existence check passed.
 
@@ -131,6 +134,8 @@ def decide(
     if entity is False:
         return "UNVERIFIABLE", None, "quote isn't about the claim's subject"
     if model == "SUPPORTED":
+        if other_event:
+            return "UNVERIFIABLE", None, "quote describes a different event"
         if num == "mismatch":
             return "UNVERIFIABLE", None, "numbers disagree: possible contradiction"
         if num == "absent":
@@ -149,6 +154,67 @@ def decide(
             return "CONTRADICTED", "code-checked", "all checks passed"
         return "CONTRADICTED", "LLM-judged", "all checks passed"
     return "UNVERIFIABLE", None, "model abstained"
+
+
+MAX_CORROBORATION = 3
+CORROBORATION_SIMILARITY = 60  # token_set_ratio between claim and sentence, on top of the code checks
+CORROBORATION_SIMILARITY_NO_NUMBERS = 80
+
+
+def _site(url: str) -> str:
+    host = (urlparse(url).hostname or "").lower()
+    return host.removeprefix("www.")
+
+
+def corroborate(claim: str, final: Verdict, main: Source, sources: dict[str, Source]) -> list[Corroboration]:
+    """Sentences on OTHER websites that pass the same code checks as the main quote.
+
+    SUPPORTED: same subject, every claimed number matches (or, with no numbers, near-identical wording and the
+    same negation). CONTRADICTED: same subject and a conflicting same-kind number; claims without numbers are not
+    corroborated, because "this sentence disagrees" can't be checked by code without numbers.
+    Shown as extra evidence only; it never changes a verdict.
+    """
+    has_numbers = number_check(claim, "") != "n/a"
+    if final == "CONTRADICTED" and not has_numbers:
+        return []
+    claim_norm = normalize_with_map(claim)[0]
+    found: list[Corroboration] = []
+    seen_sites = {_site(main.url)}
+    for s in sources.values():
+        site = _site(s.url)
+        if s.sid == main.sid or site in seen_sites:
+            continue
+        best: tuple[float, str] | None = None
+        for sent in _SENT_SPLIT.split(s.raw_text):
+            sent = sent.strip()
+            if not 30 <= len(sent) <= 400 or entity_check(claim, sent, "") is False or event_conflict(claim, sent):
+                continue
+            sim = fuzz.token_set_ratio(claim_norm, normalize_with_map(sent)[0])
+            num = number_check(claim, sent)
+            if final == "SUPPORTED":
+                ok = (num == "match" and sim >= CORROBORATION_SIMILARITY) if has_numbers else (
+                    sim >= CORROBORATION_SIMILARITY_NO_NUMBERS
+                    and negation_count(normalize_with_map(sent)[0]) == negation_count(claim_norm))
+            else:
+                ok = num == "mismatch" and sim >= CORROBORATION_SIMILARITY
+            if ok and (best is None or sim > best[0]):
+                best = (sim, sent)
+        if best:
+            seen_sites.add(site)
+            found.append(Corroboration(sid=s.sid, url=s.url, title=s.title, sentence=best[1]))
+        if len(found) >= MAX_CORROBORATION:
+            break
+    return found
+
+
+_SENT_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def neighbour_sentences(text: str, start: int, end: int, reach: int = 400) -> str:
+    """The quote plus the one sentence before it and the one after it, from the source itself."""
+    before = [x for x in _SENT_SPLIT.split(text[max(0, start - reach) : start]) if x.strip()]
+    after = [x for x in _SENT_SPLIT.split(text[end : end + reach]) if x.strip()]
+    return " ".join([before[-1] if before else "", text[start:end], after[0] if after else ""])
 
 
 def gate(judgment: Judgment, sources: dict[str, Source], claim: str, mode: GateMode = "full") -> GateResult:
@@ -193,11 +259,16 @@ def gate(judgment: Judgment, sources: dict[str, Source], claim: str, mode: GateM
     context = src.raw_text[max(0, start - CONTEXT_CHARS) : end + CONTEXT_CHARS]
     num = number_check(claim, evidence, context)
     ent = entity_check(claim, evidence, src.title)
+    if ent is False:
+        # the subject is often named one sentence away ("Chandrayaan-3 ... . Its lander Vikram touched down ...").
+        # Code still has to find it, in the source's own text, right next to the quote.
+        ent = entity_check(claim, neighbour_sentences(src.raw_text, start, end), src.title) or False
     counter = has_conflicting_number(claim, evidence) or negation_count(normalize_with_map(evidence)[0]) > 0
-    final, relevance, reason = decide(model, num, ent, counter)
+    final, relevance, reason = decide(model, num, ent, counter, event_conflict(claim, evidence))
     assert not (model != final and final != "UNVERIFIABLE"), "gate must never upgrade or flip a verdict"
     return passed.model_copy(
         update={
+            "corroboration": corroborate(claim, final, src, sources) if final != "UNVERIFIABLE" else [],
             "final_verdict": final,
             "num_check": num,
             "entity_check": ent,

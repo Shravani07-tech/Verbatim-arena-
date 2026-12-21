@@ -6,12 +6,13 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import type { Health, SessionSummary } from "@/lib/types";
 
-type Mode = "paste" | "upload" | "record";
+type Mode = "paste" | "upload" | "record" | "link";
 
 const MODES: { id: Mode; label: string }[] = [
   { id: "paste", label: "Paste text" },
   { id: "upload", label: "Upload audio" },
   { id: "record", label: "Record" },
+  { id: "link", label: "Link" },
 ];
 
 const SAMPLE = `Asha: India overtook China as the world's most populous country in 2023.
@@ -19,7 +20,7 @@ Ravi: Sure, and the Great Wall of China is visible from the Moon with the naked 
 Asha: Chandrayaan-3 landed near the Moon's south pole in August 2023.
 Ravi: Mount Everest is 9,500 metres tall, so nobody will ever climb it without oxygen.`;
 
-const KIND: Record<string, string> = { transcript: "Transcript", audio: "Audio", arena: "AI debate" };
+const KIND: Record<string, string> = { transcript: "Transcript", audio: "Audio", arena: "AI debate", live: "Live", link: "Link" };
 
 export default function Home() {
   const router = useRouter();
@@ -30,6 +31,7 @@ export default function Home() {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -76,9 +78,12 @@ export default function Home() {
     setError("");
     setBusy(true);
     try {
-      const name = title.trim() || (mode === "paste" ? "Pasted transcript" : file?.name || "Audio recording");
+      const name =
+        title.trim() ||
+        (mode === "paste" ? "Pasted transcript" : mode === "link" ? link.trim().replace(/^https?:\/\/(www\.)?/, "").slice(0, 120) : file?.name || "Audio recording");
       const { id } = await api.createSession(name);
       if (mode === "paste") await api.sendTranscript(id, text);
+      else if (mode === "link") await api.sendLink(id, link.trim());
       else if (file) await api.sendAudio(id, file, file.name);
       router.push(`/session/${id}`);
     } catch (e) {
@@ -87,7 +92,19 @@ export default function Home() {
     }
   }
 
-  const ready = !busy && !recording && (mode === "paste" ? text.trim().length >= 10 : !!file);
+  async function goLive() {
+    setError("");
+    setBusy(true);
+    try {
+      const { id } = await api.createSession(title.trim() || "Live check");
+      router.push(`/session/${id}?live=1`);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+
+  const ready = !busy && !recording && (mode === "paste" ? text.trim().length >= 10 : mode === "link" ? /^https?:\/\/\S+\.\S+/.test(link.trim()) : !!file);
   const keysMissing = health && !health.keys_configured;
 
   return (
@@ -198,6 +215,23 @@ export default function Home() {
                 <input type="file" accept="audio/*,video/mp4,video/webm" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
             )}
+            {mode === "link" && (
+              <label className="block">
+                <span className="text-sm font-medium text-soft">News article or YouTube video</span>
+                <input
+                  type="url"
+                  inputMode="url"
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                  placeholder="https://"
+                  className="mt-1.5 w-full rounded-md border border-line-strong bg-sheet px-3 py-2 text-[15px] outline-none focus:border-ink"
+                />
+                <span className="mt-1.5 block text-sm text-muted">
+                  Articles are read from the top, videos from their English captions. Up to 12 factual claims are
+                  checked per link.
+                </span>
+              </label>
+            )}
             {mode === "record" && (
               <div className="flex items-center gap-5 rounded-md border border-line-strong bg-paper/60 px-6 py-8">
                 <button
@@ -214,6 +248,15 @@ export default function Home() {
                     {recording ? `Recording, ${seconds} s` : file ? "Recording ready to check" : "Record from your microphone"}
                   </p>
                   <p className="text-muted">{recording ? "Press the button again to stop." : "Press the red button to start."}</p>
+                  {!recording && !file && (
+                    <button
+                      onClick={goLive}
+                      disabled={busy || !!keysMissing}
+                      className="mt-2 font-medium text-live underline underline-offset-4 hover:text-ink disabled:opacity-40"
+                    >
+                      Or check claims live, while you talk
+                    </button>
+                  )}
                 </div>
               </div>
             )}

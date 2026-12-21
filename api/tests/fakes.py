@@ -28,6 +28,11 @@ class FakeSearch:
         self.queries.append(query)
         return self.results[:max_results]
 
+    async def extract(self, url: str) -> tuple[str, str]:
+        if "empty" in url:
+            raise ValueError("couldn't read any text from that page")
+        return "A page about Mars", "# Mars\n\nMars has two moons, Phobos and Deimos. The Eiffel Tower is in Paris. I think Mars is the best planet."
+
 
 class FakeSpeech:
     def __init__(self, pieces: list[TranscriptPiece]) -> None:

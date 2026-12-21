@@ -1,6 +1,13 @@
 import type { ClaimView } from "@/lib/types";
 import { CheckBadges, VERDICT_WORD, VerdictBadge, wasDowngraded } from "./badges";
 
+const TIER_LABEL: Record<string, string> = {
+  official: "Official source",
+  research: "Research",
+  news: "News outlet",
+  reference: "Reference",
+};
+
 function host(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -70,7 +77,12 @@ export function EvidencePanel({ claim }: { claim: ClaimView | null }) {
                 <a href={src.url} target="_blank" rel="noreferrer" className="font-medium text-ink hover:text-live truncate max-w-full">
                   {src.title || host(src.url)}
                 </a>
-                <span className="text-xs text-muted">{host(src.url)}</span>
+                <span className="flex items-center gap-2 text-xs text-muted">
+                  {src.tier && TIER_LABEL[src.tier] && (
+                    <span className="rounded border border-line-strong px-1.5 py-0.5 font-medium text-soft">{TIER_LABEL[src.tier]}</span>
+                  )}
+                  {host(src.url)}
+                </span>
               </figcaption>
             </figure>
           ) : (
@@ -82,6 +94,29 @@ export function EvidencePanel({ claim }: { claim: ClaimView | null }) {
                 </p>
               </div>
             )
+          )}
+
+          {!!v.corroboration?.length && (
+            <section className="space-y-3">
+              <p className="text-sm font-medium text-soft">
+                Also found on {v.corroboration.length} other {v.corroboration.length === 1 ? "site" : "sites"}, checked by code
+              </p>
+              <ul className="space-y-3">
+                {v.corroboration.map((c) => (
+                  <li key={c.sid} className="border-l-2 border-line-strong pl-3">
+                    <p className="font-serif text-[15px] leading-relaxed text-soft">
+                      <mark className="hl text-ink">{c.sentence}</mark>
+                    </p>
+                    <a href={c.url} target="_blank" rel="noreferrer" className="mt-1 flex items-center gap-2 text-xs text-muted hover:text-live">
+                      {c.tier && TIER_LABEL[c.tier] && (
+                        <span className="rounded border border-line-strong px-1.5 py-0.5 font-medium text-soft">{TIER_LABEL[c.tier]}</span>
+                      )}
+                      {c.title || host(c.url)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           {v.explanation && (

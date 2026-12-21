@@ -16,12 +16,14 @@ export interface VerdictView {
   relevance: "code-checked" | "LLM-judged" | null;
   cached: boolean;
   latency_ms: number;
+  corroboration?: { sid: string; url: string; title: string; sentence: string; tier?: string }[];
 }
 
 export interface SourceView {
   sid: string;
   url: string;
   title: string;
+  tier?: "official" | "research" | "news" | "reference" | "other";
   before: string;
   evidence: string;
   after: string;
@@ -56,7 +58,7 @@ export interface SessionView {
   source_type: string;
   status: string;
   error: string | null;
-  meta?: { topic?: string; rounds?: number };
+  meta?: { topic?: string; rounds?: number; url?: string; kind?: "article" | "youtube"; page_title?: string; claim_limit?: number };
   created_at: string;
   segments: Segment[];
   claims: ClaimView[];

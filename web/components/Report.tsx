@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CopyLink } from "./CopyLink";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { SessionView } from "@/lib/types";
@@ -27,9 +28,12 @@ export function Report({ id }: { id: string }) {
     <div className="mx-auto max-w-3xl px-5 py-10">
       <div className="no-print flex justify-between items-center mb-10 text-sm">
         <Link href={`/session/${id}`} className="text-soft hover:text-ink">Back to the live view</Link>
-        <button onClick={() => window.print()} className="rounded-md border border-line-strong bg-sheet px-4 py-2 font-medium hover:border-ink">
-          Print or save as PDF
-        </button>
+        <div className="flex gap-2">
+          <CopyLink path={`/session/${id}/report`} className="rounded-md border border-line-strong bg-sheet px-4 py-2 font-medium hover:border-ink" />
+          <button onClick={() => window.print()} className="rounded-md border border-line-strong bg-sheet px-4 py-2 font-medium hover:border-ink">
+            Print or save as PDF
+          </button>
+        </div>
       </div>
 
       <header className="border-b-2 border-ink pb-6">

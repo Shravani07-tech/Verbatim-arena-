@@ -37,9 +37,11 @@ def _err(exc: BaseException) -> str:
 
 
 class SessionRunner:
-    def __init__(self, deps: Deps, session_id: str) -> None:
+    def __init__(self, deps: Deps, session_id: str, max_claims: int | None = None) -> None:
         self.d = deps
         self.sid = session_id
+        self.max_claims = max_claims  # stop after this many factual claims (links: protects the free quota)
+        self.factual = 0
         self.sem = asyncio.Semaphore(CONCURRENCY)
         self.tasks: list[asyncio.Task[None]] = []
         self.cache_lock = asyncio.Lock()
@@ -84,14 +86,23 @@ class SessionRunner:
             await bus.emit(self.sid, "segment_error", {"segment_id": seg["id"], "error": _err(exc)})
             claims = []
         for c in claims:
+            if self.full:
+                break
             cid = db.add_claim(self.sid, seg["id"], c.text, cache_key(c.text), c.type, c.speaker)
             await self.emit_claim(cid)
             if c.type == "factual":
+                self.factual += 1
                 self.tasks.append(asyncio.create_task(self.check(cid, c.text)))
+
+    @property
+    def full(self) -> bool:
+        return self.max_claims is not None and self.factual >= self.max_claims
 
     async def process_segments(self, segs: list[Seg]) -> None:
         context: list[str] = []
         for idx, s in enumerate(segs):
+            if self.full:
+                break
             await self.process_segment(idx, s, context)
             context.append(s.text)
 
@@ -131,6 +142,84 @@ async def run_audio(deps: Deps, session_id: str, filename: str, data: bytes) -> 
         deps.db.set_session(session_id, status="running")
         await deps.bus.emit(session_id, "status", {"status": "running"})
         await r.process_segments(group_pieces(pieces))
+        await r.finish()
+    except Exception as exc:
+        log.exception("session %s failed", session_id)
+        await r.fail(exc)
+
+
+# Whisper invents these on silence or noise; a live chunk of nothing but this is dropped.
+_SILENCE_PHRASES = frozenset(["thank you", "thanks for watching", "thank you for watching", "you", "bye", "okay"])
+LIVE_CONTEXT_SEGMENTS = 4
+
+
+def _is_noise(text: str) -> bool:
+    t = text.strip().lower().strip(".!?, ")
+    return len(t) < 3 or t in _SILENCE_PHRASES
+
+
+class LiveRun:
+    """A live session: the browser sends short, complete audio files one after another.
+
+    Chunks are transcribed and checked in the order they arrive (one at a time, so segment order and speaker
+    context hold); claim checks still run in the background. finish() waits for everything, then ends the session.
+    """
+
+    def __init__(self, deps: Deps, session_id: str) -> None:
+        self.d = deps
+        self.sid = session_id
+        self.r = SessionRunner(deps, session_id)
+        self.lock = asyncio.Lock()
+        self.idx = 0
+        self.context: list[str] = []
+        self.finished = False
+
+    async def add_chunk(self, filename: str, data: bytes, offset_s: float) -> None:
+        async with self.lock:
+            if self.finished:
+                return
+            try:
+                pieces = await self.d.speech.transcribe(filename, data)
+            except Exception as exc:
+                log.exception("live chunk failed in session %s", self.sid)
+                await self.d.bus.emit(self.sid, "segment_error", {"segment_id": None, "error": _err(exc)})
+                return
+            for seg in group_pieces(pieces):
+                if _is_noise(seg.text):
+                    continue
+                if seg.start_s is not None:
+                    seg.start_s += offset_s
+                if seg.end_s is not None:
+                    seg.end_s += offset_s
+                await self.r.process_segment(self.idx, seg, self.context[-LIVE_CONTEXT_SEGMENTS:])
+                self.context.append(seg.text)
+                self.idx += 1
+
+    async def finish(self) -> None:
+        async with self.lock:
+            if self.finished:
+                return
+            self.finished = True
+            await self.r.finish()
+
+
+MAX_LINK_CLAIMS = 12
+
+
+async def run_link(deps: Deps, session_id: str, url: str) -> None:
+    from app.pipeline.links import segments_from_link
+
+    r = SessionRunner(deps, session_id, max_claims=MAX_LINK_CLAIMS)
+    deps.db.set_session(session_id, status="reading", source_type="link", meta={"url": url})
+    try:
+        await deps.bus.emit(session_id, "status", {"status": "reading"})
+        kind, title, segs = await segments_from_link(url, deps.search)
+        deps.db.set_session(session_id, status="running", meta={"url": url, "kind": kind, "page_title": title})
+        await deps.bus.emit(session_id, "status", {"status": "running"})
+        await r.process_segments(segs)
+        if r.full:
+            deps.db.set_session(session_id, meta={"url": url, "kind": kind, "page_title": title,
+                                                  "claim_limit": MAX_LINK_CLAIMS})
         await r.finish()
     except Exception as exc:
         log.exception("session %s failed", session_id)

@@ -438,12 +438,12 @@
     "entity_check": null
    },
    "C": {
-    "final": "UNVERIFIABLE",
+    "final": "SUPPORTED",
     "evidence": "In vacuum, exactly 299,792,458 m/s, a value fixed since 1983 by the definition of the meter.",
-    "evidence_real": null,
-    "reason": "numbers disagree: possible contradiction",
+    "evidence_real": true,
+    "reason": "all checks passed",
     "match_type": "exact",
-    "num_check": "mismatch",
+    "num_check": "match",
     "entity_check": true
    }
   },

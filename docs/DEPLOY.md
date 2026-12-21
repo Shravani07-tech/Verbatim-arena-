@@ -39,6 +39,8 @@ plus the demo video remains the reliable way for judges to run it.
 3. Add the environment variable `NEXT_PUBLIC_API_URL` = `https://<hf-user>-verbatim-arena-api.hf.space`
    (no trailing slash). It is built into the page, so redeploy after changing it.
 4. **Deploy**. Put the resulting URL in the README's "Live link".
+5. Optional: share-link previews use Vercel's production address automatically. On a custom domain, also set
+   `SITE_URL` = `https://your-domain` so preview images get absolute links.
 
 ## Checking it
 

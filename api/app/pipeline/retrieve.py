@@ -9,6 +9,7 @@ import re
 
 from app.clients.base import SearchClient, SearchResult
 from app.models import Source
+from app.pipeline.credibility import rank_key
 from app.pipeline.normalize import normalize
 from app.pipeline.numbers import extract_numbers, same
 
@@ -36,9 +37,11 @@ def clean_text(text: str) -> str:
     return s.strip()[:MAX_RAW_CHARS]
 
 
-def to_sources(results: list[SearchResult]) -> dict[str, Source]:
+def to_sources(results: list[SearchResult], *, rank: bool = True) -> dict[str, Source]:
     sources: dict[str, Source] = {}
-    for r in results:
+    # most credible kind of site first (stable: search order is kept within a tier); the judge reads S1 first
+    ordered = sorted(results, key=lambda r: rank_key(r.url)) if rank else results
+    for r in ordered:
         body = clean_text(r.raw_content or "") or clean_text(r.content)
         if not body:
             continue
