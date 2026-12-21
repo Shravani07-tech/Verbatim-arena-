@@ -17,3 +17,4 @@ web/out/
 .claude/launch.json
 web/next-env.d.ts
 eval/cache/
+eval/results*_only-*

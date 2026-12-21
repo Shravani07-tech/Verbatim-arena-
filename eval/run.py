@@ -243,6 +243,8 @@ async def main_async(fresh: bool, only: str | None, model: str | None = None) ->
         await llm.aclose()
         await search.aclose()
     suffix = "" if judge_model == s.llm_model else "_" + judge_model.split("/")[-1]
+    if only:  # a partial run must never overwrite the published full results
+        suffix += f"_only-{only}"
     (ROOT / f"results{suffix}.json").write_text(json.dumps([asdict(r) for r in rows], indent=1), encoding="utf-8")
     report = write_report(rows, judge_model, ROOT / f"results{suffix}.md")
     print("\n" + report.split("## Trap claims")[0])

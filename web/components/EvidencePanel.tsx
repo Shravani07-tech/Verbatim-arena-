@@ -53,8 +53,8 @@ export function EvidencePanel({ claim }: { claim: ClaimView | null }) {
             <div className="rounded-lg bg-ink text-paper p-4 space-y-1">
               <p className="font-semibold">The gate overruled the AI</p>
               <p className="text-sm text-paper/80 leading-relaxed">
-                The AI answered {VERDICT_WORD[v.model_verdict].toLowerCase()}, but {v.reason}. Without evidence that holds up,
-                the verdict is unverifiable.
+                The AI answered {VERDICT_WORD[v.model_verdict].toLowerCase()}. The code found a problem: {v.reason}. Without
+                evidence that holds up, the verdict is unverifiable.
               </p>
             </div>
           )}

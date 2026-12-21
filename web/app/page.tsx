@@ -262,7 +262,7 @@ export default function Home() {
                     <td className="py-2.5 pr-4 text-right num text-ok">{s.n_supported ?? 0}</td>
                     <td className="py-2.5 pr-4 text-right num text-bad">{s.n_contradicted ?? 0}</td>
                     <td className={`py-2.5 hidden sm:table-cell ${s.status === "error" ? "text-bad" : "text-soft"}`}>
-                      {s.status === "done" ? "Finished" : s.status === "error" ? "Stopped" : "In progress"}
+                      {s.status === "done" ? "Finished" : s.status === "error" ? "Stopped" : s.status === "created" ? "Not started" : "In progress"}
                     </td>
                   </tr>
                 ))}

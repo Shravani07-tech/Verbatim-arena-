@@ -187,7 +187,7 @@ demo or fake data anywhere.
 **Without Docker** (Python 3.12+, Node 20+):
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -r api/requirements.txt   # Windows: .venv\Scripts\pip
+python -m venv .venv && .venv/bin/python -m pip install -r api/requirements.txt   # Windows: .venv\Scripts\python
 cd api && ../.venv/bin/python -m uvicorn app.main:app --port 8000       # terminal 1
 cd web && npm install && npm run dev                                     # terminal 2
 ```

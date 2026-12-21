@@ -60,6 +60,21 @@ export function LiveSession({ id }: { id: string }) {
   const isArena = session?.source_type === "arena";
   const kind = isArena ? "AI debate" : session?.source_type === "audio" ? "Audio" : "Transcript";
 
+  if (!session && error)
+    return (
+      <div className="mx-auto max-w-2xl px-5 py-20">
+        <h1 className="text-3xl font-semibold tracking-tight">This check couldn&apos;t be opened</h1>
+        <p className="mt-3 text-soft leading-relaxed">
+          {/not found/i.test(error)
+            ? "There's no check with this link. It may have been made on another server, or the link is incomplete."
+            : `The checking service didn't answer (${error}). Make sure the API is running, then reload.`}
+        </p>
+        <Link href="/" className="mt-6 inline-block rounded-md bg-ink px-5 py-2.5 text-sm font-semibold text-paper hover:bg-ink/90">
+          Start a new check
+        </Link>
+      </div>
+    );
+
   return (
     <div className="mx-auto max-w-6xl px-5 pt-8 pb-16">
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4 pb-6 border-b border-line">

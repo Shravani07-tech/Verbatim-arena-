@@ -63,7 +63,7 @@ export function Report({ id }: { id: string }) {
                   <CheckBadges verdict={c.verdict} compact />
                   {wasDowngraded(c.verdict) && (
                     <p className="text-sm text-soft">
-                      The AI answered {VERDICT_WORD[c.verdict.model_verdict].toLowerCase()}; the gate overruled it because{" "}
+                      The AI answered {VERDICT_WORD[c.verdict.model_verdict].toLowerCase()}. The gate overruled it:{" "}
                       {c.verdict.reason}.
                     </p>
                   )}

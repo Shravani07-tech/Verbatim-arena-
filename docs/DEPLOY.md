@@ -42,5 +42,6 @@ plus the demo video remains the reliable way for judges to run it.
 
 ## Checking it
 
-Open the Vercel URL. The home page footer shows the model names when it can reach the API; if the Space is
-asleep, the first request wakes it and the page shows an error until it is up, so try again after a minute.
+Open the Vercel URL. When the page can reach the API, the line next to **Check the claims** names the models
+in use. If the Space is asleep, the first request wakes it and the page says the checking service isn't
+reachable until it is up, so reload after a minute.

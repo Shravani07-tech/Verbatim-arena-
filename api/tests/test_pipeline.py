@@ -83,3 +83,11 @@ def test_failed_session_never_leaves_claims_checking(fake_deps):
     view = d.db.session_view(sid)
     assert view["status"] == "error"
     assert all(c["status"] != "checking" for c in view["claims"])
+
+
+def test_speaker_label_wins_and_model_cannot_invent_one():
+    from app.pipeline.extract import _speaker
+
+    assert _speaker("S1", "Ravi", "Mount Everest is 9,500 metres tall.") == "Ravi"
+    assert _speaker("S1", None, "Mount Everest is 9,500 metres tall.") is None
+    assert _speaker("Asha", None, "Asha: Mars has two moons.") == "Asha"

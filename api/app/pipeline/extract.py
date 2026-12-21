@@ -16,9 +16,19 @@ For the CURRENT segment only (earlier segments are context for resolving referen
 - Keep numbers, dates and names exactly as spoken. Do not add facts that were not said.
 - If there are no claims, return an empty list.
 
-Reply with JSON only: {"claims": [{"text": "...", "type": "factual" | "opinion", "speaker": "S1" or null}]}"""
+Reply with JSON only: {"claims": [{"text": "...", "type": "factual" | "opinion", "speaker": null}]}
+Set "speaker" only to a name written in the segment itself (like "Asha:"); otherwise null."""
 
 MAX_CLAIMS_PER_SEGMENT = 6
+
+
+def _speaker(from_model: str | None, known: str | None, segment: str) -> str | None:
+    """The transcript's own label always wins. A name from the model is kept only if it is written in the
+    segment, so a model can't invent a speaker or copy a placeholder like "S1" from the prompt."""
+    if known:
+        return known
+    name = (from_model or "").strip()
+    return name if name and name.lower() in segment.lower() else None
 
 
 async def extract_claims(segment: str, context: list[str], llm: LLMClient, speaker: str | None = None) -> list[ExtractedClaim]:
@@ -33,5 +43,5 @@ async def extract_claims(segment: str, context: list[str], llm: LLMClient, speak
         if key in seen:
             continue
         seen.add(key)
-        claims.append(c.model_copy(update={"speaker": c.speaker or speaker}))
+        claims.append(c.model_copy(update={"speaker": _speaker(c.speaker, speaker, segment)}))
     return claims[:MAX_CLAIMS_PER_SEGMENT]
