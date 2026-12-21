@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type React from "react";
 import { IBM_Plex_Sans, Source_Serif_4 } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
   description: "Every verdict is pinned to an exact source quote that code has checked, or it says it doesn't know.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${plex.variable} ${serif.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans overflow-x-hidden">
