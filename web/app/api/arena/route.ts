@@ -16,6 +16,6 @@ export const POST = handler(async (req: Request) => {
   const topic = pyStrip(rawTopic);
   const sid = await d.store.createSession(`Arena: ${topic}`, "arena", { topic, rounds });
   await startOnce(sid, (await d.store.getSessionRow(sid))!);
-  background(() => runArena(d, sid, topic, rounds));
+  background(() => runArena(d, sid, topic, rounds), sid);
   return json({ id: sid }, 201);
 });

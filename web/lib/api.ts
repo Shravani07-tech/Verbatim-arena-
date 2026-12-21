@@ -16,7 +16,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
       const body = await res.json();
       if (body?.detail) detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
     } catch {
-      /* keep status text */
+      // not our JSON: the hosting platform answered. Vercel refuses request bodies over 4.5 MB itself.
+      if (res.status === 413) detail = "This file is too large for the server (the limit on the free hosting is 4.5 MB). Use a shorter clip, or paste the transcript.";
     }
     throw new Error(detail);
   }

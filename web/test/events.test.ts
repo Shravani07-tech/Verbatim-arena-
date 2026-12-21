@@ -26,3 +26,13 @@ test("an unknown session is a 404", async () => {
   client = new Client();
   expect((await client.events("nope")).status).toBe(404);
 });
+
+test("reconnecting after the end gets a done event at once, not an open stream", async () => {
+  client = new Client();
+  const sid = await client.newSession();
+  await client.transcript(sid, "Mars has two moons, as we all know.");
+  await client.waitDone(sid);
+  const last = (await client.deps.store.eventsAfter(sid, 0)).at(-1)!.seq;
+  const text = await (await client.events(sid, { "Last-Event-ID": String(last) })).text();
+  expect(text).toContain('"replay": false');
+});

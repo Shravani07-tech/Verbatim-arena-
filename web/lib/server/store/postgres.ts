@@ -8,29 +8,32 @@ import {
   type SessionSummaryRow, type SourceRow, type Store, type StoredEvent, type VerdictRow,
 } from "./types";
 
-const SCHEMA = [
-  `CREATE TABLE IF NOT EXISTS sessions (
+// One statement, run under an advisory lock: when several cold starts hit a new database at once, plain
+// CREATE TABLE IF NOT EXISTS can race and fail with a duplicate-key error.
+const SCHEMA = `DO $$ BEGIN
+  PERFORM pg_advisory_xact_lock(727274);
+  CREATE TABLE IF NOT EXISTS sessions (
     id TEXT PRIMARY KEY, title TEXT, source_type TEXT, status TEXT, error TEXT, meta JSONB NOT NULL DEFAULT '{}',
-    created_at TEXT, n BIGSERIAL, event_seq INT NOT NULL DEFAULT 0, live_pending INT NOT NULL DEFAULT 0)`,
-  `CREATE TABLE IF NOT EXISTS segments (
-    id TEXT PRIMARY KEY, session_id TEXT, idx INT, start_s DOUBLE PRECISION, end_s DOUBLE PRECISION, speaker TEXT, text TEXT)`,
-  `CREATE TABLE IF NOT EXISTS claims (
+    created_at TEXT, n BIGSERIAL, event_seq INT NOT NULL DEFAULT 0, live_pending INT NOT NULL DEFAULT 0);
+  CREATE TABLE IF NOT EXISTS segments (
+    id TEXT PRIMARY KEY, session_id TEXT, idx INT, start_s DOUBLE PRECISION, end_s DOUBLE PRECISION, speaker TEXT, text TEXT);
+  CREATE TABLE IF NOT EXISTS claims (
     id TEXT PRIMARY KEY, session_id TEXT, segment_id TEXT, text TEXT, norm_text TEXT, type TEXT, speaker TEXT,
-    status TEXT, error TEXT, created_at TEXT, n BIGSERIAL)`,
-  `CREATE TABLE IF NOT EXISTS sources (
-    id TEXT PRIMARY KEY, claim_id TEXT, sid TEXT, url TEXT, title TEXT, snippet TEXT, raw_text TEXT)`,
-  `CREATE TABLE IF NOT EXISTS verdicts (
+    status TEXT, error TEXT, created_at TEXT, n BIGSERIAL);
+  CREATE TABLE IF NOT EXISTS sources (
+    id TEXT PRIMARY KEY, claim_id TEXT, sid TEXT, url TEXT, title TEXT, snippet TEXT, raw_text TEXT);
+  CREATE TABLE IF NOT EXISTS verdicts (
     claim_id TEXT PRIMARY KEY, model_verdict TEXT, final_verdict TEXT, source_sid TEXT, quote TEXT, evidence TEXT,
     explanation TEXT, gate_passed BOOLEAN, match_type TEXT, score DOUBLE PRECISION, span_start INT, span_end INT,
     gate_reason TEXT, num_check TEXT, entity_check BOOLEAN, relevance TEXT, cached BOOLEAN, latency_ms INT,
-    corroboration JSONB NOT NULL DEFAULT '[]')`,
-  `CREATE TABLE IF NOT EXISTS claim_cache (norm_text TEXT PRIMARY KEY, claim_id TEXT, created_at TEXT, n BIGSERIAL)`,
-  `CREATE TABLE IF NOT EXISTS events (
-    session_id TEXT, seq INT, type TEXT, claim_id TEXT, data JSONB, PRIMARY KEY (session_id, seq))`,
-  `CREATE INDEX IF NOT EXISTS ix_segments_session ON segments(session_id, idx)`,
-  `CREATE INDEX IF NOT EXISTS ix_claims_session ON claims(session_id, created_at)`,
-  `CREATE INDEX IF NOT EXISTS ix_sources_claim ON sources(claim_id)`,
-];
+    corroboration JSONB NOT NULL DEFAULT '[]');
+  CREATE TABLE IF NOT EXISTS claim_cache (norm_text TEXT PRIMARY KEY, claim_id TEXT, created_at TEXT, n BIGSERIAL);
+  CREATE TABLE IF NOT EXISTS events (
+    session_id TEXT, seq INT, type TEXT, claim_id TEXT, data JSONB, PRIMARY KEY (session_id, seq));
+  CREATE INDEX IF NOT EXISTS ix_segments_session ON segments(session_id, idx);
+  CREATE INDEX IF NOT EXISTS ix_claims_session ON claims(session_id, created_at);
+  CREATE INDEX IF NOT EXISTS ix_sources_claim ON sources(claim_id);
+END $$`;
 
 const POLL_MS = 1000;
 const CLAIM_COLS = "c.id, c.session_id, c.segment_id, c.text, c.norm_text, c.type, c.speaker, c.status, c.error, c.created_at";
@@ -59,7 +62,7 @@ export class PostgresStore implements Store {
 
   private async q(text: string, params: unknown[] = []): Promise<Row[]> {
     this.ready ??= (async () => {
-      for (const stmt of SCHEMA) await this.run(stmt, []);
+      await this.run(SCHEMA, []);
     })().catch((e) => {
       this.ready = null;
       throw e;
@@ -117,7 +120,7 @@ export class PostgresStore implements Store {
   }
 
   async getSegments(sessionId: string) {
-    return (await this.q("SELECT id, session_id, idx, start_s, end_s, speaker, text FROM segments WHERE session_id=$1 ORDER BY idx", [sessionId])) as unknown as SegmentRow[];
+    return (await this.q("SELECT id, session_id, idx, start_s, end_s, speaker, text FROM segments WHERE session_id=$1 ORDER BY idx, start_s NULLS FIRST", [sessionId])) as unknown as SegmentRow[];
   }
 
   async addClaim(sessionId: string, segmentId: string, text: string, normText: string, ctype: string, speaker: string | null) {

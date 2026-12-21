@@ -27,8 +27,9 @@ export const GET = handler(async (req: Request, { params }: RouteCtx) => {
       let lastSent = Date.now();
       try {
         send("retry: 2000\n\n");
-        if (["done", "error"].includes(row.status) && !(await store.eventsAfter(id, 0)).length) {
-          // finished with no stored events: tell the client to load GET /sessions/{id}
+        if (TERMINAL.has(row.status) && !(await store.eventsAfter(id, start)).length) {
+          // finished, with nothing after the client's position: tell it to load GET /sessions/{id} instead of
+          // holding a connection (and a server function) open for nothing
           send('event: done\ndata: {"type": "done", "claim_id": null, "data": {"replay": false}}\n\n');
           return;
         }

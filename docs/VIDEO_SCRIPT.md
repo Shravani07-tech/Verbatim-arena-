@@ -1,6 +1,6 @@
 # 2-minute demo video script
 
-Record at 1080p, browser zoomed to 110%. Start the stack first (`make up`, or API + web locally) and warm it up
+Record at 1080p, browser zoomed to 110%. Start the stack first (`make up`, or `npm run dev` in `web/`) and warm it up
 by running one claim, so nothing is slow on camera.
 
 | Time | On screen | Say |

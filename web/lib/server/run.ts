@@ -258,3 +258,30 @@ export async function runLink(deps: Deps, sessionId: string, url: string): Promi
     }
   });
 }
+
+/** Vercel stops a function at maxDuration (300 s); stop a little earlier so the session can end honestly. */
+export const DEADLINE_MS = 280_000;
+export const DEADLINE_ERROR =
+  "Stopped after almost 5 minutes, the time limit on this server. Claims checked so far are kept; try a shorter text or fewer rounds.";
+
+/**
+ * Run a session's job, but if it is still going after `ms`, end the session with a clear error instead of leaving
+ * it "running" forever when the platform kills the function. Claims still being checked become ERROR.
+ */
+export async function withDeadline(deps: Deps, sessionId: string, job: () => Promise<void>, ms = DEADLINE_MS): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<"timeout">((res) => (timer = setTimeout(() => res("timeout"), ms)));
+  try {
+    if ((await Promise.race([job().then(() => "ok" as const), timeout])) === "ok") return;
+  } finally {
+    clearTimeout(timer);
+  }
+  const row = await deps.store.getSessionRow(sessionId);
+  if (!row || row.status === "done" || row.status === "error") return;
+  const b = await deps.store.sessionBundle(sessionId);
+  for (const c of b?.claims ?? []) {
+    if (c.claim.status === "checking") await deps.store.setClaimStatus(c.claim.id, "error", DEADLINE_ERROR);
+  }
+  await deps.store.setSession(sessionId, { status: "error", error: DEADLINE_ERROR });
+  await deps.store.emit(sessionId, "error", { error: DEADLINE_ERROR });
+}

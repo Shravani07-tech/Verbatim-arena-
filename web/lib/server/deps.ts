@@ -4,7 +4,7 @@ import { ChatClient } from "./clients/llm";
 import { NoSpeech, WhisperClient } from "./clients/speech";
 import { TavilyClient } from "./clients/tavily";
 import { getSettings, providers, speechConfigured } from "./config";
-import type { Deps } from "./run";
+import { withDeadline, type Deps } from "./run";
 import { getStore } from "./store";
 
 const g = globalThis as unknown as {
@@ -35,10 +35,14 @@ export function setTestHooks(deps: Deps | undefined, background?: (p: Promise<un
 
 export const skipKeyCheck = () => Boolean(g.__verbatimSkipKeyCheck);
 
-/** Run a job after the response is sent. On Vercel it keeps the function alive until it ends (up to maxDuration). */
-export function background(job: () => Promise<void>): void {
+/**
+ * Run a job after the response is sent. On Vercel it keeps the function alive until it ends (up to maxDuration);
+ * a job for a session there also gets a deadline, so the session ends with a clear error instead of hanging.
+ */
+export function background(job: () => Promise<void>, sessionId?: string): void {
+  const guarded = sessionId && process.env.VERCEL ? () => withDeadline(getDeps(), sessionId, job) : job;
   const run = () =>
-    job().catch((exc) => {
+    guarded().catch((exc) => {
       console.error("background job failed", exc);
     });
   if (g.__verbatimBackground) g.__verbatimBackground(run());

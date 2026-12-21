@@ -10,6 +10,6 @@ export const POST = handler(async (req: Request, { params }: RouteCtx) => {
   const text = str(await readJson(req), "text", { min: 10, max: 30_000 });
   requireKeys();
   await startOnce(id, await requireSession(id));
-  background(() => runTranscript(getDeps(), id, text));
+  background(() => runTranscript(getDeps(), id, text), id);
   return json({ status: "queued" }, 202);
 });

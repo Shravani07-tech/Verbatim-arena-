@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { speakerFor } from "@/lib/server/extract";
 import { seg } from "@/lib/server/ingest";
-import { isNoise, runAudio, runTranscript, SessionRunner } from "@/lib/server/run";
+import { DEADLINE_ERROR, isNoise, runAudio, runTranscript, SessionRunner, withDeadline } from "@/lib/server/run";
 import { claimView, sessionView } from "@/lib/server/store/views";
 import { fakeDeps, types } from "./fixtures";
 
@@ -92,4 +92,27 @@ test("Whisper's silence phrases are dropped", () => {
   expect(isNoise(" Thank you. ")).toBe(true);
   expect(isNoise("you")).toBe(true);
   expect(isNoise("Mars has two moons.")).toBe(false);
+});
+
+test("a job past the deadline ends the session with a clear error, and no claim stays checking", async () => {
+  const d = fakeDeps();
+  const sid = await d.store.createSession("t");
+  await d.store.setSession(sid, { status: "running" });
+  const seg0 = await d.store.addSegment(sid, 0, "Mars has two moons.");
+  await d.store.addClaim(sid, seg0.id, "Mars has two moons.", "mars has two moons", "factual", null);
+  let release = () => {};
+  const stuck = new Promise<void>((r) => (release = r));
+  await withDeadline(d, sid, () => stuck, 20);
+  const view = sessionView((await d.store.sessionBundle(sid))!);
+  expect([view.status, view.error]).toEqual(["error", DEADLINE_ERROR]);
+  expect((view.claims as C[]).map((c) => c.status)).toEqual(["error"]);
+  expect((await types(d, sid)).at(-1)).toBe("error");
+  release();
+});
+
+test("a job that finishes in time is left alone", async () => {
+  const d = fakeDeps();
+  const sid = await d.store.createSession("t");
+  await withDeadline(d, sid, () => runTranscript(d, sid, "Mars has two moons, everyone knows that."), 5000);
+  expect((await d.store.getSessionRow(sid))!.status).toBe("done");
 });

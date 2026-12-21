@@ -14,6 +14,6 @@ export const POST = handler(async (req: Request, { params }: RouteCtx) => {
   const [name, data] = await readAudio(form, "audio.webm");
   if (!data.length) throw new HttpError(400, "empty audio file");
   await startOnce(id, row);
-  background(() => runAudio(getDeps(), id, name, data));
+  background(() => runAudio(getDeps(), id, name, data), id);
   return json({ status: "queued" }, 202);
 });

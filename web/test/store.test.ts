@@ -85,3 +85,11 @@ describe.each([["memory", async () => new MemoryStore() as Store], ["postgres", 
     expect(await db.livePending(sid, 0)).toBe(1);
   });
 });
+
+test("Postgres: many first requests at once on a new database all succeed", async () => {
+  const db = new PGlite();
+  const query = async (text: string, params: unknown[]) => (await db.query<Record<string, unknown>>(text, params)).rows;
+  const stores = Array.from({ length: 5 }, () => new PostgresStore(query));
+  const ids = await Promise.all(stores.map((s, i) => s.createSession(`s${i}`)));
+  expect((await stores[0].listSessions()).map((s) => s.id).sort()).toEqual([...ids].sort());
+});

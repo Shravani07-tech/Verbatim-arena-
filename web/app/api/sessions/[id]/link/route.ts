@@ -20,6 +20,6 @@ export const POST = handler(async (req: Request, { params }: RouteCtx) => {
     throw exc;
   }
   await startOnce(id, row);
-  background(() => runLink(getDeps(), id, url));
+  background(() => runLink(getDeps(), id, url), id);
   return json({ status: "queued" }, 202);
 });

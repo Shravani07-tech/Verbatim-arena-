@@ -226,7 +226,7 @@ Check one claim from the terminal: `cd web && npm run check -- "India's GDP grew
 **Tests and eval:**
 
 ```bash
-make test        # 829 vitest tests; all external APIs are faked, the Postgres store runs on PGlite
+make test        # 833 vitest tests; all external APIs are faked, the Postgres store runs on PGlite
 make typecheck   # tsc, as CI runs it
 make eval        # npm run eval  (add -- --fresh to re-query the APIs, -- --check to compare with the published results)
 ```
@@ -269,7 +269,7 @@ Found while analysing the build spec, before and during the build:
 5. Entity check ignored sentence-initial names ("India's GDP…"); fixed. Units like "Celsius" are not subjects.
 6. Number check was all-or-nothing; now per number, with FY and range parsing.
 7. Decision table had no precedence; now fixed and fully tested.
-8. A single `asyncio.Queue` per session lost events for late subscribers; replaced with a replayable log.
+8. A single in-memory queue per session lost events for late subscribers; replaced with a replayable event log.
 9. The eval measured made-up evidence with the gate itself; it now uses an independent strict checker.
 10. Exact substring matches could start or end inside a word; now require word boundaries.
 11. **Found by the benchmark:** the spec's rule "CONTRADICTED + numbers match → UNVERIFIABLE" threw out correct
